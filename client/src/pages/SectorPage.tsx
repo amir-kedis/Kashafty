@@ -80,7 +80,7 @@ const SectorPage = () => {
   };
 
   // If no sector is assigned to the captain
-  if (!captainSector || !captainSector.baseName || !captainSector.suffixName) {
+  if (!captainSector || !captainSector.baseName || captainSector.suffixName === null || captainSector.suffixName === undefined) {
     return (
       <div className="sector-page container">
         <PageTitle title="قطاعي" />

@@ -34,9 +34,12 @@ interface GetCaptainAttendanceRequest extends Request {
 
 interface GetUnitAttendanceRequest extends Request {
   query: {
-    unitCaptainId: string;
+    unitCaptainId?: string;
     weekNumber: string;
-    termNumber: string;
+    termNumber?: string;
+    baseName?: string;
+    suffixName?: string;
+    all?: string;
   };
 }
 
@@ -169,6 +172,9 @@ async function getUnitAttendance(
     unitCaptainId,
     weekNumber: weekNumberStr,
     termNumber: termNumberStr,
+    baseName,
+    suffixName,
+    all,
   } = req.query;
   const weekNumber = parseInt(weekNumberStr);
 
@@ -180,12 +186,22 @@ async function getUnitAttendance(
     termNumber = latestTerm?.termNumber;
   }
 
-  const captains = await prisma.captain.findMany({
-    where: {
+  let whereClause: any = {};
+  if (baseName) {
+    whereClause = {
+      rSectorBaseName: baseName,
+      rSectorSuffixName: suffixName ?? "",
+    };
+  } else if (all !== "true" && unitCaptainId) {
+    whereClause = {
       Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: {
         unitCaptainId: parseInt(unitCaptainId),
       },
-    },
+    };
+  }
+
+  const captains = await prisma.captain.findMany({
+    where: whereClause,
     include: {
       CaptainAttendance: true,
     },
@@ -228,11 +244,39 @@ async function getUnitAttendance(
   });
 }
 
+async function getCaptainAttendanceHistory(
+  req: Request,
+  res: Response,
+): Promise<any> {
+  const { captainId } = req.params;
+
+  const history = await prisma.captainAttendance.findMany({
+    where: {
+      captainId: parseInt(captainId),
+    },
+    include: {
+      Week: {
+        include: {
+          Term: true,
+        },
+      },
+    },
+    orderBy: [{ termNumber: "desc" }, { weekNumber: "asc" }],
+  });
+
+  return res.status(200).json({
+    message: "Successful retrieval",
+    body: history,
+    count: history.length,
+  });
+}
+
 const captainAttendanceController = {
   upsertAttendance: asyncDec(upsertAttendance),
   getSectorAttendance: asyncDec(getSectorAttendance),
   getCaptainAttendance: asyncDec(getCaptainAttendance),
   getUnitAttendance: asyncDec(getUnitAttendance),
+  getCaptainAttendanceHistory: asyncDec(getCaptainAttendanceHistory),
 };
 
 export default captainAttendanceController;

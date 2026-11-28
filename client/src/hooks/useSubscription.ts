@@ -7,14 +7,18 @@ import {
   useInsertSubscriptionMutation,
 } from "../redux/slices/financeApiSlice";
 
-export const useSubscriptipn = (chosenWeek, termNumber) => {
+export const useSubscriptipn = (
+  chosenWeek,
+  termNumber,
+  overrideSector?: { baseName?: string; suffixName?: string },
+) => {
   const [subscription, setSubscription] = useState<number>(0);
 
   const userInfo: { rSectorBaseName: string; rSectorSuffixName: string } =
     useAuthUser();
 
-  const baseName = userInfo?.rSectorBaseName;
-  const suffixName = userInfo?.rSectorSuffixName;
+  const baseName = overrideSector?.baseName ?? userInfo?.rSectorBaseName;
+  const suffixName = overrideSector?.suffixName ?? userInfo?.rSectorSuffixName;
 
   let { data, isSuccess, isError } = useGetSectorSubscriptionQuery(
     {
@@ -22,7 +26,7 @@ export const useSubscriptipn = (chosenWeek, termNumber) => {
       sectorBaseName: baseName,
       sectorSuffixName: suffixName,
     },
-    { refetchOnMountOrArgChange: true, skip: !chosenWeek }
+    { refetchOnMountOrArgChange: true, skip: !chosenWeek || !baseName }
   );
 
   const [insert, { isLoading: isLoadingInsertSubscription }] =

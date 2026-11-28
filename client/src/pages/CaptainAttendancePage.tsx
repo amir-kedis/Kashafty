@@ -1,20 +1,33 @@
 import { useState } from "react";
+import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 
 import "./CaptainAttendancePage.scss";
 
 import PageTitle from "../components/common/PageTitle";
+import CustomSelect from "../components/common/CustomSelect";
 import TermWeeksDropdown from "../components/molecules/TermWeeksDropdown";
 import Button from "../components/common/Button";
 
 import { useCaptainAttendance } from "../hooks/useCaptainAttendance";
+import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import AttendanceInfo from "../components/molecules/AttendanceInfo";
 import Table from "../components/molecules/Table";
+
+const SECTOR_KEY_SEP = "|||";
 
 type Props = {};
 
 const CaptainAttendancePage = (props: Props) => {
   const [chosenWeek, setChosenWeek] = useState("");
   const [termNumber, setTermNumber] = useState("");
+  const [selectedSectorKey, setSelectedSectorKey] = useState("__ALL__");
+
+  const userInfo: { type?: string } = useAuthUser();
+  const isGeneral = userInfo?.type === "general";
+
+  const { data: sectorsData } = useGetSectorsQuery({}, { skip: !isGeneral });
+  const sectors: { baseName: string; suffixName: string }[] =
+    sectorsData?.body || [];
 
   const {
     attendance,
@@ -23,7 +36,7 @@ const CaptainAttendancePage = (props: Props) => {
     isLoadingUpsertAttendance,
     isLoading,
     isError,
-  } = useCaptainAttendance(chosenWeek, termNumber);
+  } = useCaptainAttendance(chosenWeek, termNumber, selectedSectorKey);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -34,6 +47,29 @@ const CaptainAttendancePage = (props: Props) => {
     <div className="captain-attendance-page container">
       <PageTitle title="تسجيل غياب القادة" />
       <form onSubmit={handleSubmit}>
+        {isGeneral && (
+          <div style={{ marginBottom: "1.5rem" }}>
+            <CustomSelect
+              name="sectors"
+              label="اختر القطاع"
+              data={[
+                { sectorAllName: "كل القادة", sectorKey: "__ALL__" },
+                ...sectors.map((sector) => ({
+                  ...sector,
+                  sectorAllName: sector.suffixName
+                    ? `${sector.baseName} ${sector.suffixName}`
+                    : sector.baseName,
+                  sectorKey: `${sector.baseName}${SECTOR_KEY_SEP}${sector.suffixName}`,
+                })),
+              ]}
+              displayMember="sectorAllName"
+              valueMember="sectorKey"
+              selectedValue={selectedSectorKey}
+              required={true}
+              onChange={(e) => setSelectedSectorKey(e.target.value)}
+            />
+          </div>
+        )}
         <TermWeeksDropdown
           setWeek={setChosenWeek}
           setTermNumber={setTermNumber}

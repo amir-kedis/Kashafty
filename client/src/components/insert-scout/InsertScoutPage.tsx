@@ -1,4 +1,5 @@
-import React, { FormEvent, useState } from "react";
+import React, { FormEvent, useEffect, useState } from "react";
+import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import TextInput, { RadioInput } from "../common/Inputs";
 import CustomSelect from "../common/CustomSelect";
 import "../../assets/styles/components/InsertScoutPage.scss";
@@ -8,7 +9,16 @@ import Button from "../common/Button";
 import { toast } from "react-toastify";
 import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
 
+const SECTOR_KEY_SEP = "|||";
+
 const InsertScoutPage: React.FC = () => {
+  const userInfo: {
+    type?: string;
+    rSectorBaseName?: string;
+    rSectorSuffixName?: string;
+  } = useAuthUser();
+  const isRegularCaptain = userInfo?.type === "regular";
+
   const [name, setName] = useState("");
   const [gender, setGender] = useState("");
   const [chosenSector, setChosenSector] = useState("");
@@ -22,24 +32,65 @@ const InsertScoutPage: React.FC = () => {
   const [insertScout, { isLoading: isLoadingInsertScout }] =
     useInsertScoutMutation();
 
-  let sectors = [];
+  let sectors: { baseName: string; suffixName: string }[] = [];
 
   const { data, isFetching } = useGetSectorsQuery({});
 
   if (data && !isFetching) {
-    sectors = data?.body;
+    sectors = data?.body || [];
     if (sectors.length === 0) {
       sectors = [{ baseName: "لا يوجد قطاع", suffixName: "" }];
     }
   }
 
+  useEffect(() => {
+    if (
+      isRegularCaptain &&
+      userInfo?.rSectorBaseName &&
+      userInfo?.rSectorSuffixName !== null &&
+      userInfo?.rSectorSuffixName !== undefined
+    ) {
+      setChosenSector(
+        `${userInfo.rSectorBaseName}${SECTOR_KEY_SEP}${userInfo.rSectorSuffixName}`,
+      );
+    }
+  }, [isRegularCaptain, userInfo?.rSectorBaseName, userInfo?.rSectorSuffixName]);
+
+  if (
+    isRegularCaptain &&
+    (!userInfo?.rSectorBaseName ||
+      userInfo?.rSectorSuffixName === null ||
+      userInfo?.rSectorSuffixName === undefined)
+  ) {
+    return (
+      <div className="add-scout-page container">
+        <PageTitle title="إضافة وتعيين كشافيين" />
+        <h2>لا يمكنك إضافة كشاف</h2>
+        <p>يرجى تعيين القطاع الخاص بك للقيام بذلك</p>
+      </div>
+    );
+  }
+
+  const availableSectors = isRegularCaptain
+    ? [
+        {
+          baseName: userInfo.rSectorBaseName!,
+          suffixName: userInfo.rSectorSuffixName!,
+        },
+      ]
+    : sectors;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const [sectorBaseName, sectorSuffixName = ""] = isRegularCaptain
+      ? [userInfo.rSectorBaseName!, userInfo.rSectorSuffixName || ""]
+      : chosenSector.split(SECTOR_KEY_SEP);
+
     const newScout = {
       name: name,
       gender: gender === "ذكر" ? "male" : "female",
-      sectorBaseName: chosenSector.split(" ")[0],
-      sectorSuffixName: chosenSector.split(" ")[1] || "",
+      sectorBaseName,
+      sectorSuffixName,
       phoneNumber: phoneNumber,
       address: address,
       photo: null,
@@ -93,18 +144,25 @@ const InsertScoutPage: React.FC = () => {
               <div className="form-card">
                 <CustomSelect
                   name="sectors"
-                  label={"اختر القطاع"}
-                  data={sectors.map((sector) => {
+                  label={isRegularCaptain ? "القطاع الخاص بك" : "اختر القطاع"}
+                  data={availableSectors.map((sector) => {
                     return {
                       ...sector,
-                      sectorAllName: sector.baseName + " " + sector.suffixName,
+                      sectorAllName: sector.suffixName
+                        ? `${sector.baseName} ${sector.suffixName}`
+                        : sector.baseName,
+                      sectorKey: `${sector.baseName}${SECTOR_KEY_SEP}${sector.suffixName}`,
                     };
                   })}
                   displayMember={"sectorAllName"}
-                  valueMember={"sectorAllName"}
+                  valueMember={"sectorKey"}
                   selectedValue={chosenSector}
                   required={true}
-                  onChange={(e) => setChosenSector(e.target.value)}
+                  onChange={(e) => {
+                    if (!isRegularCaptain) {
+                      setChosenSector(e.target.value);
+                    }
+                  }}
                 />
               </div>
               <div className="form-card">

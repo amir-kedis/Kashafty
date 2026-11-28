@@ -146,7 +146,7 @@ async function setCaptainType(req: Request, res: Response): Promise<any> {
 async function getCaptainsBySector(req: Request, res: Response) {
   const { baseName, suffixName } = req.query;
   
-  if (!baseName || !suffixName) {
+  if (!baseName || suffixName === undefined || suffixName === null) {
     throw new AppError(400, 'Sector information is required', 'معلومات القطاع مطلوبة');
   }
   
@@ -203,6 +203,64 @@ async function getCaptainsBySector(req: Request, res: Response) {
   });
 }
 
+async function getCaptainsStats(req: Request, res: Response) {
+  const currentTerm = await prisma.term.findFirst({
+    orderBy: { termNumber: "desc" },
+  });
+
+  if (!currentTerm) {
+    throw new AppError(404, "No active term found", "لا يوجد فترة نشطة");
+  }
+
+  const whereClause: any =
+    req.captain?.type === "unit"
+      ? {
+          Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: {
+            unitCaptainId: req.captain.captainId,
+          },
+        }
+      : {};
+
+  const captains = await prisma.captain.findMany({
+    where: whereClause,
+    include: {
+      CaptainAttendance: {
+        where: {
+          Week: {
+            termNumber: currentTerm.termNumber,
+          },
+        },
+      },
+    },
+    orderBy: [{ firstName: "asc" }, { middleName: "asc" }],
+  });
+
+  const captainsWithStats = captains.map((captain) => {
+    const attendedCount = captain.CaptainAttendance.filter(
+      (a) => a.attendanceStatus === "attended",
+    ).length;
+    const absentCount = captain.CaptainAttendance.filter(
+      (a) => a.attendanceStatus === "absent",
+    ).length;
+    const excusedCount = captain.CaptainAttendance.filter(
+      (a) => a.attendanceStatus === "execused",
+    ).length;
+
+    return {
+      ...captain,
+      attendedCount,
+      absentCount,
+      excusedCount,
+    };
+  });
+
+  return res.status(200).json({
+    message: "Captains stats retrieved successfully",
+    arabicMessage: "تم استرجاع إحصائيات القادة بنجاح",
+    body: captainsWithStats,
+  });
+}
+
 const captainController = {
   getAllCaptains: asyncDec(getAllCaptains),
   getCaptainsInSector: asyncDec(getCaptainsInSector),
@@ -210,6 +268,7 @@ const captainController = {
   getCaptain: asyncDec(getCaptain),
   setCaptainType: asyncDec(setCaptainType),
   getCaptainsBySector: asyncDec(getCaptainsBySector),
+  getCaptainsStats: asyncDec(getCaptainsStats),
 };
 
 export default captainController;

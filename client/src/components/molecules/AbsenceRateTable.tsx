@@ -48,14 +48,18 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
           totalDays > 0 ? (attendedCount / totalDays) * 100 : 0;
 
         switch (filterStatus) {
+          case "needs_followup":
+            return totalDays > 0 && attendanceRate < 50;
           case "excellent":
-            return attendanceRate >= 75;
+            return totalDays > 0 && attendanceRate >= 75;
           case "good":
-            return attendanceRate >= 50 && attendanceRate < 75;
+            return totalDays > 0 && attendanceRate >= 50 && attendanceRate < 75;
           case "warning":
-            return attendanceRate >= 25 && attendanceRate < 50;
+            return totalDays > 0 && attendanceRate >= 25 && attendanceRate < 50;
           case "danger":
-            return attendanceRate < 25;
+            return totalDays > 0 && attendanceRate < 25;
+          case "unrecorded":
+            return totalDays === 0;
           default:
             return true;
         }
@@ -141,16 +145,29 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
             className="filter-select"
           >
             <option value="all">جميع الحالات</option>
-            <option value="excellent">ممتاز</option>
-            <option value="good">جيد</option>
-            <option value="warning">تحذير</option>
-            <option value="danger">خطر</option>
+            <option value="needs_followup">محتاج افتقاد (أقل من 50%)</option>
+            <option value="danger">يحتاج افتقاد عاجل (أقل من 25%)</option>
+            <option value="warning">يحتاج متابعة (25% - 50%)</option>
+            <option value="good">جيد (50% - 75%)</option>
+            <option value="excellent">منتظم (75%+)</option>
+            <option value="unrecorded">لم يُسجّل بعد</option>
           </select>
         </div>
       </div>
 
       <div className="table-info">
         <span>عدد النتائج: {processedData.length}</span>
+        {type === "scouts" && (
+          <span className="followup-summary">
+            محتاجين افتقاد:{" "}
+            {
+              data.filter((item) => {
+                const total = (item.attendedCount || 0) + (item.absentCount || 0);
+                return total > 0 && ((item.attendedCount || 0) / total) * 100 < 50;
+              }).length
+            }
+          </span>
+        )}
       </div>
 
       <table className="absence-rate-table">
@@ -160,13 +177,17 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
             <th className="sortable-header" onClick={() => handleSort("name")}>
               الاسم {renderSortIndicator("name")}
             </th>
+            {type === "scouts" && <th>رقم الهاتف</th>}
             {type === "captains" && (
-              <th
-                className="sortable-header"
-                onClick={() => handleSort("role")}
-              >
-                الدور {renderSortIndicator("role")}
-              </th>
+              <>
+                <th
+                  className="sortable-header"
+                  onClick={() => handleSort("role")}
+                >
+                  الدور {renderSortIndicator("role")}
+                </th>
+                <th>القطاع</th>
+              </>
             )}
             <th
               className="sortable-header"
@@ -186,7 +207,7 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
             >
               نسبة الحضور {renderSortIndicator("attendanceRate")}
             </th>
-            <th>الحالة</th>
+            <th>حالة الافتقاد</th>
           </tr>
         </thead>
         <tbody>
@@ -200,18 +221,21 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
             let statusClass = "";
             let statusText = "";
 
-            if (attendanceRate >= 75) {
+            if (totalDays === 0) {
+              statusClass = "status-neutral";
+              statusText = "لم يُسجّل بعد";
+            } else if (attendanceRate >= 75) {
               statusClass = "status-excellent";
-              statusText = "ممتاز";
+              statusText = "منتظم";
             } else if (attendanceRate >= 50) {
               statusClass = "status-good";
               statusText = "جيد";
             } else if (attendanceRate >= 25) {
               statusClass = "status-warning";
-              statusText = "تحذير";
+              statusText = "يحتاج متابعة";
             } else {
               statusClass = "status-danger";
-              statusText = "خطر";
+              statusText = "يحتاج افتقاد";
             }
 
             return (
@@ -219,21 +243,41 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
                 <td>{index + 1}</td>
                 <td>
                   {type === "captains" ? (
-                    `${item.firstName} ${item.middleName || ""} ${
-                      item.lastName || ""
-                    }`
+                    <Link to={`/captain/${item.captainId}`} className="scout-link">
+                      {`${item.firstName} ${item.middleName || ""} ${
+                        item.lastName || ""
+                      }`}
+                    </Link>
                   ) : (
                     <Link to={`/scout/${item.scoutId}`} className="scout-link">
                       {item.name}
                     </Link>
                   )}
                 </td>
+                {type === "scouts" && (
+                  <td>
+                    {item.phoneNumber ? (
+                      <a href={`tel:${item.phoneNumber}`} className="scout-link">
+                        {item.phoneNumber}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                )}
                 {type === "captains" && (
-                  <td>{getCaptainRoleText(item.type)}</td>
+                  <>
+                    <td>{getCaptainRoleText(item)}</td>
+                    <td>
+                      {item.rSectorBaseName
+                        ? `${item.rSectorBaseName} ${item.rSectorSuffixName || ""}`.trim()
+                        : "—"}
+                    </td>
+                  </>
                 )}
                 <td>{attendedCount}</td>
                 <td>{absentCount}</td>
-                <td>{attendanceRate.toFixed(1)}%</td>
+                <td>{totalDays > 0 ? `${attendanceRate.toFixed(1)}%` : "—"}</td>
                 <td className={statusClass}>{statusText}</td>
               </tr>
             );
@@ -248,9 +292,27 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
   );
 };
 
+const MEDIA_COMMITTEE_NAMES = new Set([
+  "يوسف كارم",
+  "كاني سمير",
+  "مريم تاڤيد",
+  "امال سيليني",
+]);
+
 // Helper function to get role text in Arabic
-function getCaptainRoleText(type: string): string {
-  switch (type) {
+function getCaptainRoleText(captain: {
+  type: string;
+  firstName?: string;
+  middleName?: string;
+}): string {
+  const shortName = `${captain.firstName || ""} ${
+    captain.middleName || ""
+  }`.trim();
+  if (MEDIA_COMMITTEE_NAMES.has(shortName)) {
+    return "لجنة الميديا";
+  }
+
+  switch (captain.type) {
     case "general":
       return "قائد عام";
     case "unit":
@@ -258,7 +320,7 @@ function getCaptainRoleText(type: string): string {
     case "regular":
       return "قائد";
     default:
-      return type;
+      return captain.type;
   }
 }
 

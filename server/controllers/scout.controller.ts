@@ -199,6 +199,31 @@ async function insertScout(req: InsertScoutRequest, res: Response) {
     enrollDate,
   } = req.body;
 
+  if (req.captain?.type === "regular") {
+    if (
+      !req.captain.rSectorBaseName ||
+      req.captain.rSectorSuffixName === null ||
+      req.captain.rSectorSuffixName === undefined
+    ) {
+      throw new AppError(
+        403,
+        "You must be assigned to a sector to add a scout",
+        "يجب تعيين القطاع الخاص بك لإضافة كشاف",
+      );
+    }
+
+    if (
+      sectorBaseName !== req.captain.rSectorBaseName ||
+      (sectorSuffixName || "") !== (req.captain.rSectorSuffixName || "")
+    ) {
+      throw new AppError(
+        403,
+        "You can only add scouts to your own sector",
+        "يمكنك إضافة كشاف في قطاعك الخاص فقط",
+      );
+    }
+  }
+
   const enrollDateParsed = enrollDate ? new Date(enrollDate) : undefined;
   const birthDateParsed = birthDate ? new Date(birthDate) : undefined;
 
@@ -315,7 +340,7 @@ async function deleteScoutHandler(req: DeleteScoutRequest, res: Response) {
 async function getScoutsBySectorWithAttendance(req: Request, res: Response) {
   const { baseName, suffixName } = req.query;
   
-  if (!baseName || !suffixName) {
+  if (!baseName || suffixName === undefined || suffixName === null) {
     throw new AppError(400, 'Sector information is required', 'معلومات القطاع مطلوبة');
   }
   

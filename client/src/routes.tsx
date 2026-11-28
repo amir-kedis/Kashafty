@@ -38,6 +38,8 @@ import DeleteScoutPage from "./pages/DeleteScoutPage";
 import SectorsPage from "./pages/SectorsPage";
 import SectorPage from "./pages/SectorPage";
 import ScoutPage from "./pages/ScoutPage";
+import CaptainPage from "./pages/CaptainPage";
+import CaptainsStatsPage from "./pages/CaptainsStatsPage";
 
 const Routes: React.FC = () => {
   return (
@@ -93,6 +95,22 @@ const Routes: React.FC = () => {
             />
 
             <Route path="/scout/:id" element={<ScoutPage />} />
+            <Route
+              path="/captain/:id"
+              element={
+                <RequireAuth fallbackPath="/logIn">
+                  <CaptainPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/captains-stats"
+              element={
+                <RequireAuth fallbackPath="/logIn">
+                  <CaptainsStatsPage />
+                </RequireAuth>
+              }
+            />
 
             <Route
               path="/start-new-term"

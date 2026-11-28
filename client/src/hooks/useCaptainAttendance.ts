@@ -7,9 +7,37 @@ import {
   useUpsertUnitAttendanceMutation,
 } from "../redux/slices/attendanceApiSlice";
 
-export const useCaptainAttendance = (chosenWeek, termNumber) => {
+export const useCaptainAttendance = (
+  chosenWeek,
+  termNumber,
+  selectedSectorKey?: string,
+) => {
   const [attendance, setAttendance] = useState([]);
-  const user: { captainId: number } = useAuthUser();
+  const user: { captainId: number; type?: string } = useAuthUser();
+  const isGeneral = user?.type === "general";
+
+  const [baseName, suffixName = ""] =
+    selectedSectorKey && selectedSectorKey !== "__ALL__"
+      ? selectedSectorKey.split("|||")
+      : ["", ""];
+
+  const queryArgs = isGeneral
+    ? selectedSectorKey === "__ALL__"
+      ? {
+          all: true,
+          weekNumber: parseInt(chosenWeek),
+          termNumber: termNumber ? parseInt(termNumber) : undefined,
+        }
+      : {
+          baseName,
+          suffixName,
+          weekNumber: parseInt(chosenWeek),
+          termNumber: termNumber ? parseInt(termNumber) : undefined,
+        }
+    : {
+        unitCaptainId: user.captainId,
+        weekNumber: parseInt(chosenWeek),
+      };
 
   const {
     data: captains,
@@ -18,16 +46,10 @@ export const useCaptainAttendance = (chosenWeek, termNumber) => {
     isSuccess,
     isError,
     error,
-  } = useGetUnitAttendanceQuery(
-    {
-      unitCaptainId: user.captainId,
-      weekNumber: parseInt(chosenWeek),
-    },
-    {
-      refetchOnMountOrArgChange: true,
-      skip: !chosenWeek,
-    }
-  );
+  } = useGetUnitAttendanceQuery(queryArgs, {
+    refetchOnMountOrArgChange: true,
+    skip: !chosenWeek || (isGeneral && !selectedSectorKey),
+  });
 
   const [upsertUnitAttendance, { isLoading: isLoadingUpsertAttendance }] =
     useUpsertUnitAttendanceMutation();

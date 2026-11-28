@@ -5,6 +5,7 @@ import "./ScoutsAttendance.scss";
 
 import Button from "../common/Button";
 import PageTitle from "../common/PageTitle";
+import CustomSelect from "../common/CustomSelect";
 import TermWeeksDropdown from "../molecules/TermWeeksDropdown";
 import AttendanceInfo from "../molecules/AttendanceInfo";
 import Table from "../molecules/Table";
@@ -12,17 +13,40 @@ import Subscription from "../molecules/Subscription";
 
 import { useScoutAttendance } from "../../hooks/useScoutsAttendance";
 import { useSubscriptipn } from "../../hooks/useSubscription";
+import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
+
+const SECTOR_KEY_SEP = "|||";
 
 type Props = {};
 
 const ScoutsAttendance = (props: Props) => {
   const [chosenWeek, setChosenWeek] = useState("");
   const [termNumber, setTermNumber] = useState("");
-  const userInfo: { rSectorBaseName: string; rSectorSuffixName: string } =
-    useAuthUser();
+  const [chosenSectorKey, setChosenSectorKey] = useState("");
+  const userInfo: {
+    type?: string;
+    rSectorBaseName: string;
+    rSectorSuffixName: string;
+  } = useAuthUser();
 
-  const baseName = userInfo?.rSectorBaseName;
-  const suffixName = userInfo?.rSectorSuffixName;
+  const isGeneral = userInfo?.type === "general";
+
+  const { data: sectorsData } = useGetSectorsQuery({}, { skip: !isGeneral });
+  const sectors: { baseName: string; suffixName: string }[] =
+    sectorsData?.body || [];
+
+  const [selectedBaseName, selectedSuffixName] = chosenSectorKey
+    ? chosenSectorKey.split(SECTOR_KEY_SEP)
+    : ["", ""];
+
+  const baseName = isGeneral ? selectedBaseName : userInfo?.rSectorBaseName;
+  const suffixName = isGeneral
+    ? selectedSuffixName
+    : userInfo?.rSectorSuffixName;
+
+  const overrideSector = isGeneral
+    ? { baseName: selectedBaseName, suffixName: selectedSuffixName }
+    : undefined;
 
   const {
     attendance,
@@ -31,22 +55,29 @@ const ScoutsAttendance = (props: Props) => {
     isLoadingUpsertAttendance,
     isLoading,
     isError,
-  } = useScoutAttendance(chosenWeek, termNumber);
+  } = useScoutAttendance(chosenWeek, termNumber, overrideSector);
 
   const {
     subscription,
     setSubscription,
     isLoadingInsertSubscription,
     insertSubsrition,
-  } = useSubscriptipn(chosenWeek, termNumber);
+  } = useSubscriptipn(chosenWeek, termNumber, overrideSector);
 
-  async function handleSubmit(e) {
+  async function handleAttendanceSubmit(e) {
     e.preventDefault();
     await upsertAttendance();
+  }
+
+  async function handleSubscriptionSubmit(e) {
+    e.preventDefault();
     await insertSubsrition();
   }
 
-  if (!baseName || !suffixName) {
+  if (
+    !isGeneral &&
+    (!baseName || suffixName === null || suffixName === undefined)
+  ) {
     return (
       <div className="container">
         <h2>لا يمكنك تسجيل الغياب</h2>
@@ -57,13 +88,33 @@ const ScoutsAttendance = (props: Props) => {
 
   return (
     <div className="scouts-attendance-page container">
-      <PageTitle title="تسجيل الغياب" />
-      <form onSubmit={handleSubmit}>
-        <TermWeeksDropdown
-          setWeek={setChosenWeek}
-          setTermNumber={setTermNumber}
-          style={{ marginBottom: "2rem" }}
-        />
+      <PageTitle title="تعديل الغياب والاشتراك" />
+      {isGeneral && (
+        <div style={{ marginBottom: "1.5rem" }}>
+          <CustomSelect
+            name="sectors"
+            label="اختر القطاع"
+            data={sectors.map((sector) => ({
+              ...sector,
+              sectorAllName: sector.suffixName
+                ? `${sector.baseName} ${sector.suffixName}`
+                : sector.baseName,
+              sectorKey: `${sector.baseName}${SECTOR_KEY_SEP}${sector.suffixName}`,
+            }))}
+            displayMember="sectorAllName"
+            valueMember="sectorKey"
+            selectedValue={chosenSectorKey}
+            required={true}
+            onChange={(e) => setChosenSectorKey(e.target.value)}
+          />
+        </div>
+      )}
+      <TermWeeksDropdown
+        setWeek={setChosenWeek}
+        setTermNumber={setTermNumber}
+        style={{ marginBottom: "2rem" }}
+      />
+      <form onSubmit={handleAttendanceSubmit}>
         <Table
           attendanceType="scout"
           attendance={attendance}
@@ -72,25 +123,45 @@ const ScoutsAttendance = (props: Props) => {
           isLoading={isLoading}
         />
         <AttendanceInfo attendance={attendance} />
-        <Subscription
-          subscription={subscription}
-          setSubscription={setSubscription}
-        />
         <Button
-          disabled={isLoadingUpsertAttendance || isLoadingInsertSubscription}
+          disabled={isLoadingUpsertAttendance}
           className="Button--medium Button--success-light"
           type="submit"
         >
-          تسليم
+          تسليم الغياب
         </Button>
-        {(isLoadingUpsertAttendance || isLoadingInsertSubscription) && (
+        {isLoadingUpsertAttendance && (
           <p
             style={{
               textAlign: "center",
               direction: "rtl",
             }}
           >
-            جاري التحميل...
+            جاري تسجيل الغياب...
+          </p>
+        )}
+      </form>
+
+      <form onSubmit={handleSubscriptionSubmit} style={{ marginTop: "2rem" }}>
+        <Subscription
+          subscription={subscription}
+          setSubscription={setSubscription}
+        />
+        <Button
+          disabled={isLoadingInsertSubscription}
+          className="Button--medium Button--success-light"
+          type="submit"
+        >
+          تسجيل الاشتراك
+        </Button>
+        {isLoadingInsertSubscription && (
+          <p
+            style={{
+              textAlign: "center",
+              direction: "rtl",
+            }}
+          >
+            جاري تسجيل الاشتراك...
           </p>
         )}
       </form>

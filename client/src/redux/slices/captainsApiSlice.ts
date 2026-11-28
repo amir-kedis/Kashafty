@@ -26,6 +26,20 @@ export const captainsApiSlice = apiSlice.injectEndpoints({
       }),
       providesTags: ["Captains"],
     }),
+    GetCaptainById: builder.query({
+      query: (captainId) => ({
+        url: `${CAPTAINS_URL}/${captainId}`,
+        method: "GET",
+      }),
+      providesTags: ["Captains"],
+    }),
+    GetCaptainsStats: builder.query({
+      query: () => ({
+        url: `${CAPTAINS_URL}/stats/all`,
+        method: "GET",
+      }),
+      providesTags: ["Captains", "Absence"],
+    }),
     GetUnitCaptains: builder.query({
       query: () => ({
         url: `${CAPTAINS_URL}/`,
@@ -48,6 +62,8 @@ export const {
   useGetCaptainsQuery,
   useGetCaptainsBySectorQuery, 
   useGetCaptainsInUnitQuery,
+  useGetCaptainByIdQuery,
+  useGetCaptainsStatsQuery,
   useGetUnitCaptainsQuery,
   useUpdateCaptainTypeMutation,
 } = captainsApiSlice;

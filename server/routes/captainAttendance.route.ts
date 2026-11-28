@@ -14,6 +14,10 @@ captainAttendanceRouter.get(
   captainAttendanceController.getUnitAttendance,
 );
 captainAttendanceRouter.get(
+  "/captain/:captainId/history",
+  captainAttendanceController.getCaptainAttendanceHistory,
+);
+captainAttendanceRouter.get(
   "/:captainId/:weekNumber/:termNumber",
   captainAttendanceController.getCaptainAttendance,
 );

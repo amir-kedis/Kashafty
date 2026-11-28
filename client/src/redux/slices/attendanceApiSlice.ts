@@ -21,9 +21,12 @@ interface GetUnitAttendanceResponse {
 }
 
 interface GetUnitAttendanceArgs {
-  unitCaptainId: number;
+  unitCaptainId?: number;
   weekNumber: number;
   termNumber?: number;
+  baseName?: string;
+  suffixName?: string;
+  all?: boolean;
 }
 
 interface UpsertUnitAttendanceArgs {
@@ -92,6 +95,13 @@ export const attendanceApi = apiSlice.injectEndpoints({
         { type: "Attendance", id: scoutId },
       ],
     }),
+    GetCaptainAttendanceHistory: builder.query({
+      query: (captainId) => ({
+        url: `${ATTENDANCE_URL}/captainAttendance/captain/${captainId}/history`,
+        method: "GET",
+      }),
+      providesTags: ["Attendance"],
+    }),
   }),
 });
 
@@ -101,5 +111,6 @@ export const {
   useGetUnitAttendanceQuery,
   useUpsertUnitAttendanceMutation,
   useGetScoutAttendanceHistoryQuery,
-  useGetScoutAttendanceStatsQuery
+  useGetScoutAttendanceStatsQuery,
+  useGetCaptainAttendanceHistoryQuery,
 } = attendanceApi;

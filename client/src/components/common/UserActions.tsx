@@ -17,6 +17,7 @@ const ActionRoutes = {
   "Start New Term": "/start-new-term",
   Sectors: "/sectors",
   Sector: "/my-sector",
+  "Captains Stats": "/captains-stats",
   "Record Captain Absence": "/record-captains-absence",
   "Record Scouts Absence": "/record-scouts-absence",
   Scores: "/scores",
@@ -134,11 +135,29 @@ export default function UserActions() {
         >
           القطاعات
         </NewFeatureButton>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Captains Stats"]}
+          className="Button--medium Button--regular"
+        >
+          إحصائيات القادة
+        </NewFeatureButton>
         <Button
           linkTo={ActionRoutes["Start New Term"]}
           className="Button--medium span-2-cols Button--success"
         >
           بدء فترة جديدة
+        </Button>
+        <Button
+          linkTo={ActionRoutes["Record Scouts Absence"]}
+          className="Button--medium span-2-cols Button--success"
+        >
+          تعديل الغياب والاشتراك
+        </Button>
+        <Button
+          linkTo={ActionRoutes["Record Captain Absence"]}
+          className="Button--medium span-2-cols Button--success"
+        >
+          تسجيل غياب القادة
         </Button>
       </>
     );
@@ -209,6 +228,12 @@ export default function UserActions() {
         >
           القطاعات
         </NewFeatureButton>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Captains Stats"]}
+          className="Button--medium Button--regular"
+        >
+          إحصائيات القادة
+        </NewFeatureButton>
         <Button
           linkTo={ActionRoutes["Record Captain Absence"]}
           className="Button--medium span-2-cols Button--success"
@@ -227,6 +252,12 @@ export default function UserActions() {
           className="Button--medium span-2-cols Button--regular"
         >
           الاحصائيات
+        </Button>
+        <Button
+          linkTo={ActionRoutes["Add Scout"]}
+          className="Button--medium Button--regular"
+        >
+          إضافة كشاف
         </Button>
         <Button
           linkTo={ActionRoutes["Edit Scout"]}
@@ -271,7 +302,7 @@ export default function UserActions() {
           linkTo={ActionRoutes["Record Scouts Absence"]}
           className="Button--medium span-2-cols Button--success"
         >
-          تسجيل غياب الأفراد
+          تعديل الغياب والاشتراك
         </Button>
       </>
     );

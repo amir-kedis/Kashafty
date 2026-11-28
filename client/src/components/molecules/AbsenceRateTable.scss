@@ -56,10 +56,16 @@
 
 .table-info {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 0.5rem;
   color: var(--grey-400);
   font-size: 0.9rem;
+
+  .followup-summary {
+    color: var(--red-400);
+    font-weight: 600;
+  }
 }
 
 .absence-rate-table {
@@ -116,6 +122,11 @@
   
   .status-danger {
     color: var(--red-400);
+    font-weight: 600;
+  }
+
+  .status-neutral {
+    color: var(--grey-400);
   }
 }
 

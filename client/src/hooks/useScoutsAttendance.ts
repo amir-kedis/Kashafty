@@ -7,12 +7,16 @@ import {
   useUpsertSectorAttendanceMutation,
 } from "../redux/slices/attendanceApiSlice";
 
-export const useScoutAttendance = (chosenWeek, termNumber) => {
+export const useScoutAttendance = (
+  chosenWeek,
+  termNumber,
+  overrideSector?: { baseName?: string; suffixName?: string },
+) => {
   const [attendance, setAttendance] = useState([]);
   const userInfo: { rSectorBaseName: string; rSectorSuffixName: string } =
     useAuthUser();
-  const baseName = userInfo?.rSectorBaseName;
-  const suffixName = userInfo?.rSectorSuffixName;
+  const baseName = overrideSector?.baseName ?? userInfo?.rSectorBaseName;
+  const suffixName = overrideSector?.suffixName ?? userInfo?.rSectorSuffixName;
 
   let {
     data: scouts,
@@ -28,7 +32,7 @@ export const useScoutAttendance = (chosenWeek, termNumber) => {
       baseName,
       suffixName,
     },
-    { refetchOnMountOrArgChange: true, skip: !chosenWeek }
+    { refetchOnMountOrArgChange: true, skip: !chosenWeek || !baseName }
   );
 
   const [upsertSectorAttendance, { isLoading: isLoadingUpsertAttendance }] =
