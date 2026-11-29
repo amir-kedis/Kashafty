@@ -17,6 +17,7 @@ financeRouter.get(
   getCurrentWeekMiddleware,
   financeController.getAllSubscriptionsOfCurrentWeek,
 );
+financeRouter.get("/subscription/weekly", financeController.getWeeklySubscriptions);
 financeRouter.post("/subscription", financeController.addSubscription);
 financeRouter.post("/otherItem", financeController.addOtherItem);
 financeRouter.delete("/item", financeController.deleteItem);

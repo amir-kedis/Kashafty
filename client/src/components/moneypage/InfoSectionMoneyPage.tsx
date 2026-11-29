@@ -4,6 +4,7 @@ import {
   useGetCurrentWeekSubscriptionsQuery,
   useGetExpenseQuery,
   useGetIncomeQuery,
+  useGetWeeklySubscriptionsQuery,
 } from "../../redux/slices/financeApiSlice";
 import InfoBox from "../common/InfoBox";
 import "../../assets/styles/components/MoneyInfoSection.scss";
@@ -18,6 +19,7 @@ const InfoSectionMoneyPage: React.FC = () => {
   );
   const { data: currentWeekSub, isFetching: isFetchingCurrentWeekSub } =
     useGetCurrentWeekSubscriptionsQuery({});
+  const { data: weeklySubs } = useGetWeeklySubscriptionsQuery({});
   const {
     totalIcome: TotalIncome,
     totalExpense: TotalExpense,
@@ -60,6 +62,41 @@ const InfoSectionMoneyPage: React.FC = () => {
           color="dark"
         />
       </section>
+
+      {/* Weekly subscriptions table */}
+      <section style={{ width: "100%", overflowX: "auto" }}>
+        <h3 style={{ color: "white", textAlign: "right", marginBottom: "0.5rem" }}>
+          اشتراكات الأسابيع - الفترة الحالية
+        </h3>
+        <table className="simple-table-for-checkboxes" style={{ minWidth: "20rem" }}>
+          <thead>
+            <tr>
+              <th>الأسبوع</th>
+              <th>إجمالي الاشتراك</th>
+            </tr>
+          </thead>
+          <tbody>
+            {weeklySubs?.body?.map((row: { weekNumber: number; total: number }) => (
+              <tr key={row.weekNumber}>
+                <td>أسبوع {row.weekNumber}</td>
+                <td>{Number(row.total).toLocaleString("ar-EG")} جنيه</td>
+              </tr>
+            ))}
+            {weeklySubs?.body && (
+              <tr style={{ fontWeight: "bold" }}>
+                <td>الإجمالي</td>
+                <td>
+                  {weeklySubs.body
+                    .reduce((acc: number, r: { total: number }) => acc + Number(r.total), 0)
+                    .toLocaleString("ar-EG")}{" "}
+                  جنيه
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
       <section style={{ width: "100%", overflowX: "auto" }}>
         <table
           className="simple-table-for-checkboxes"

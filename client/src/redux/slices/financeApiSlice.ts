@@ -85,6 +85,14 @@ export const financeApi = apiSlice.injectEndpoints({
       providesTags: ["Finance"],
     }),
 
+    GetWeeklySubscriptions: builder.query({
+      query: () => ({
+        url: `${FINANCE_URL}/subscription/weekly`,
+        method: "GET",
+      }),
+      providesTags: ["Finance"],
+    }),
+
     deleteItem: builder.mutation({
       query: (itemId) => ({
         url: `${FINANCE_URL}/item`,
@@ -106,5 +114,6 @@ export const {
   useGetCurrentWeekSubscriptionsQuery,
   useGetSectorSubscriptionQuery,
   useGetAllItemsQuery,
+  useGetWeeklySubscriptionsQuery,
   useDeleteItemMutation,
 } = financeApi;

@@ -17,7 +17,7 @@ interface GetSubscriptionRequest extends Request {
 // @access  Private
 
 async function getBudget(_: Request, res: Response) {
-  // All-time totals
+  // All-time: income - expense = current treasury balance
   const incomeAgg = await prisma.financeItem.aggregate({
     _sum: { value: true },
     where: { type: "income" },
@@ -30,30 +30,25 @@ async function getBudget(_: Request, res: Response) {
   });
   const expense = expenseAgg._sum.value || 0;
 
-  const totalBudget = income - expense;
+  const totalBudget = income - expense; // محتوى الخزنة (بعد المصروف)
 
-  // Current term totals (from term start date)
+  // Current term: income only (إيرادات الفترة بدون خصم المصروف)
   const currentTerm = await prisma.term.findFirst({
     orderBy: { termNumber: "desc" },
   });
 
-  let termBudget = 0;
+  let termIncome = 0;
   if (currentTerm) {
     const termIncomeAgg = await prisma.financeItem.aggregate({
       _sum: { value: true },
       where: { type: "income", timestamp: { gte: currentTerm.startDate } },
     });
-    const termExpenseAgg = await prisma.financeItem.aggregate({
-      _sum: { value: true },
-      where: { type: "expense", timestamp: { gte: currentTerm.startDate } },
-    });
-    termBudget =
-      (termIncomeAgg._sum.value || 0) - (termExpenseAgg._sum.value || 0);
+    termIncome = termIncomeAgg._sum.value || 0;
   }
 
   return res.status(200).json({
     message: "Get budget successfully",
-    body: { total: totalBudget, currentTerm: termBudget },
+    body: { total: totalBudget, currentTerm: termIncome },
   });
 }
 
@@ -290,6 +285,42 @@ async function addOtherItem(req: Request, res: Response) {
   });
 }
 
+// @desc    Get weekly subscription totals for current term
+// @route   GET /api/finance/subscription/weekly
+// @access  Private
+async function getWeeklySubscriptions(_: Request, res: Response) {
+  const currentTerm = await prisma.term.findFirst({
+    orderBy: { termNumber: "desc" },
+  });
+
+  if (!currentTerm) {
+    return res.status(404).json({ message: "No term found" });
+  }
+
+  const rows = await prisma.subscription.groupBy({
+    by: ["weekNumber"],
+    where: { termNumber: currentTerm.termNumber },
+    _sum: { itemId: false } as any,
+  });
+
+  // Use raw query for sum
+  const result = await prisma.$queryRaw<
+    { weekNumber: number; total: number }[]
+  >`
+    SELECT s."weekNumber", SUM(f.value) as total
+    FROM "Subscription" s
+    JOIN "FinanceItem" f ON s."itemId" = f."itemId"
+    WHERE s."termNumber" = ${currentTerm.termNumber}
+    GROUP BY s."weekNumber"
+    ORDER BY s."weekNumber"
+  `;
+
+  return res.status(200).json({
+    message: "Get weekly subscriptions successfully",
+    body: result,
+  });
+}
+
 // @desc    Get All items
 // @route   GET /api/finance/all
 // @access  Private
@@ -359,6 +390,7 @@ const financeController = {
   getExpense: asyncDec(getExpense),
   addSubscription: asyncDec(addSubscription),
   getAllSubscriptionsOfCurrentWeek: asyncDec(getAllSubscriptionsOfCurrentWeek),
+  getWeeklySubscriptions: asyncDec(getWeeklySubscriptions),
   getSubscription: asyncDec(getSubscription),
   addOtherItem: asyncDec(addOtherItem),
   getAllItems: asyncDec(getAllItems),
