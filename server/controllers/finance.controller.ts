@@ -312,7 +312,7 @@ async function getWeeklySubscriptions(_: Request, res: Response) {
     JOIN "FinanceItem" f ON s."itemId" = f."itemId"
     WHERE s."termNumber" = ${currentTerm.termNumber}
     GROUP BY s."weekNumber"
-    ORDER BY s."weekNumber"
+    ORDER BY s."weekNumber" DESC
   `;
 
   return res.status(200).json({
