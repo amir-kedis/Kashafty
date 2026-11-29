@@ -131,7 +131,7 @@ async function getScoresOverview(req: Request, res: Response) {
 
   const evalMap = new Map<
     string,
-    { clothes: boolean; notebook: boolean; participation: boolean }
+    { clothes: number; notebook: number; participation: number }
   >();
   const evalPts = new Map<number, number>();
 
@@ -141,10 +141,7 @@ async function getScoresOverview(req: Request, res: Response) {
       notebook: e.notebook,
       participation: e.participation,
     });
-    const pts =
-      (e.clothes ? 10 : 0) +
-      (e.notebook ? 10 : 0) +
-      (e.participation ? 10 : 0);
+    const pts = e.clothes + e.notebook + e.participation;
     evalPts.set(e.scoutId, (evalPts.get(e.scoutId) || 0) + pts);
   }
 
@@ -166,15 +163,15 @@ async function getScoresOverview(req: Request, res: Response) {
     const weekStatus = attMap.get(`${s.scoutId}_${selectedWeek}`) || null;
     const weekAttScore = attendancePoints(weekStatus);
     const weekEval = evalMap.get(`${s.scoutId}_${selectedWeek}`) || {
-      clothes: false,
-      notebook: false,
-      participation: false,
+      clothes: 0,
+      notebook: 0,
+      participation: 0,
     };
     const weekScore =
       weekAttScore +
-      (weekEval.clothes ? 10 : 0) +
-      (weekEval.notebook ? 10 : 0) +
-      (weekEval.participation ? 10 : 0);
+      weekEval.clothes +
+      weekEval.notebook +
+      weekEval.participation;
 
     return {
       scoutId: s.scoutId,
@@ -210,14 +207,19 @@ async function getScoresOverview(req: Request, res: Response) {
   });
 }
 
+function clampScore(val: unknown): number {
+  const n = Math.round(Number(val) || 0);
+  return Math.max(0, Math.min(10, n));
+}
+
 async function upsertWeeklyEval(req: Request, res: Response) {
   const { weekNumber, records } = req.body as {
     weekNumber: number;
     records: {
       scoutId: number;
-      clothes: boolean;
-      notebook: boolean;
-      participation: boolean;
+      clothes: number;
+      notebook: number;
+      participation: number;
     }[];
   };
 
@@ -234,8 +236,11 @@ async function upsertWeeklyEval(req: Request, res: Response) {
   }
 
   await prisma.$transaction(
-    records.map((r) =>
-      prisma.scoutWeeklyEval.upsert({
+    records.map((r) => {
+      const clothes = clampScore(r.clothes);
+      const notebook = clampScore(r.notebook);
+      const participation = clampScore(r.participation);
+      return prisma.scoutWeeklyEval.upsert({
         where: {
           scoutId_weekNumber_termNumber: {
             scoutId: Number(r.scoutId),
@@ -243,21 +248,17 @@ async function upsertWeeklyEval(req: Request, res: Response) {
             termNumber: currentTerm.termNumber,
           },
         },
-        update: {
-          clothes: Boolean(r.clothes),
-          notebook: Boolean(r.notebook),
-          participation: Boolean(r.participation),
-        },
+        update: { clothes, notebook, participation },
         create: {
           scoutId: Number(r.scoutId),
           weekNumber: Number(weekNumber),
           termNumber: currentTerm.termNumber,
-          clothes: Boolean(r.clothes),
-          notebook: Boolean(r.notebook),
-          participation: Boolean(r.participation),
+          clothes,
+          notebook,
+          participation,
         },
-      }),
-    ),
+      });
+    }),
   );
 
   res.status(200).json({ message: "Evaluations saved" });
@@ -368,3 +369,4 @@ export default {
   deleteMass: asyncDec(deleteMass),
   saveMassAttendance: asyncDec(saveMassAttendance),
 };
+

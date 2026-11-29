@@ -256,9 +256,9 @@ model ScoutWeeklyEval {
   scoutId       Int
   weekNumber    Int
   termNumber    Int
-  clothes       Boolean @default(false)
-  notebook      Boolean @default(false)
-  participation Boolean @default(false)
+  clothes       Int     @default(0)
+  notebook      Int     @default(0)
+  participation Int     @default(0)
   Scout         Scout   @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade, onUpdate: Restrict, map: "eval_scout_FK")
   Week          Week    @relation(fields: [weekNumber, termNumber], references: [weekNumber, termNumber], onUpdate: Restrict, map: "eval_week_FK")
 

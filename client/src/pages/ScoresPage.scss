@@ -180,6 +180,40 @@
       color: #fff;
       font-weight: 600;
     }
+
+    &--num {
+      cursor: default;
+
+      &:hover {
+        background: #11141d;
+        border-color: #2e364a;
+      }
+    }
+  }
+
+  &__num-input {
+    width: 54px;
+    background: #1a1f2e;
+    color: #fff;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    padding: 0.25rem 0.4rem;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+
+    &:focus {
+      outline: none;
+      border-color: #8b5cf6;
+    }
+
+    /* hide spin arrows */
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    -moz-appearance: textfield;
   }
 
   &__save-bar {
@@ -308,3 +342,4 @@
     cursor: pointer;
   }
 }
+

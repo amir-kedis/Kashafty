@@ -13,9 +13,9 @@ export interface ScoutScoreItem {
   maxPossibleScore: number;
   weekStatus: string | null;
   weekAttScore: number;
-  clothes: boolean;
-  notebook: boolean;
-  participation: boolean;
+  clothes: number;
+  notebook: number;
+  participation: number;
   weekScore: number;
 }
 
@@ -57,9 +57,9 @@ export const scoreApiSlice = apiSlice.injectEndpoints({
         weekNumber: number;
         records: {
           scoutId: number;
-          clothes: boolean;
-          notebook: boolean;
-          participation: boolean;
+          clothes: number;
+          notebook: number;
+          participation: number;
         }[];
       }
     >({
@@ -109,3 +109,4 @@ export const {
   useDeleteMassMutation,
   useSaveMassAttendanceMutation,
 } = scoreApiSlice;
+

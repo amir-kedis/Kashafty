@@ -16,9 +16,9 @@ type TabType = "weekly" | "masses" | "summary";
 
 interface LocalEvalState {
   [scoutId: number]: {
-    clothes: boolean;
-    notebook: boolean;
-    participation: boolean;
+    clothes: number;
+    notebook: number;
+    participation: number;
   };
 }
 
@@ -118,19 +118,16 @@ export default function ScoresPage() {
     setMassScoutIds(found?.attendedScoutIds || []);
   };
 
-  const toggleEvalField = (
+  const setEvalField = (
     scoutId: number,
     field: "clothes" | "notebook" | "participation",
+    value: number,
   ) => {
     setLocalEvals((prev) => ({
       ...prev,
       [scoutId]: {
-        ...(prev[scoutId] || {
-          clothes: false,
-          notebook: false,
-          participation: false,
-        }),
-        [field]: !prev[scoutId]?.[field],
+        ...(prev[scoutId] || { clothes: 0, notebook: 0, participation: 0 }),
+        [field]: Math.max(0, Math.min(10, value)),
       },
     }));
   };
@@ -142,9 +139,9 @@ export default function ScoresPage() {
         weekNumber: selectedWeek,
         records: data.scouts.map((s) => ({
           scoutId: s.scoutId,
-          clothes: localEvals[s.scoutId]?.clothes ?? false,
-          notebook: localEvals[s.scoutId]?.notebook ?? false,
-          participation: localEvals[s.scoutId]?.participation ?? false,
+          clothes: localEvals[s.scoutId]?.clothes ?? 0,
+          notebook: localEvals[s.scoutId]?.notebook ?? 0,
+          participation: localEvals[s.scoutId]?.participation ?? 0,
         })),
       }).unwrap();
       toast.success("تم حفظ تقييم الأسبوع بنجاح");
@@ -317,11 +314,19 @@ export default function ScoresPage() {
               value={selectedWeek}
               onChange={(e) => setSelectedWeek(Number(e.target.value))}
             >
-              {weeks.map((w) => (
-                <option key={w.weekNumber} value={w.weekNumber}>
-                  الأسبوع {w.weekNumber}
-                </option>
-              ))}
+              {weeks.map((w) => {
+                const dateStr = w.startDate
+                  ? new Date(w.startDate).toLocaleDateString("ar-EG", {
+                      day: "numeric",
+                      month: "long",
+                    })
+                  : "";
+                return (
+                  <option key={w.weekNumber} value={w.weekNumber}>
+                    الأسبوع {w.weekNumber}{dateStr ? ` — ${dateStr}` : ""}
+                  </option>
+                );
+              })}
             </select>
 
             <button
@@ -338,15 +343,15 @@ export default function ScoresPage() {
 
           {filteredScouts.map((s) => {
             const ev = localEvals[s.scoutId] || {
-              clothes: false,
-              notebook: false,
-              participation: false,
+              clothes: 0,
+              notebook: 0,
+              participation: 0,
             };
             const liveWeekScore =
               s.weekAttScore +
-              (ev.clothes ? 10 : 0) +
-              (ev.notebook ? 10 : 0) +
-              (ev.participation ? 10 : 0);
+              (ev.clothes || 0) +
+              (ev.notebook || 0) +
+              (ev.participation || 0);
 
             return (
               <div key={s.scoutId} className="scores-page__scout-row">
@@ -361,30 +366,34 @@ export default function ScoresPage() {
                 </div>
 
                 <div className="scores-page__checks">
-                  <button
-                    type="button"
-                    className={`scores-page__check-btn ${ev.clothes ? "checked" : ""}`}
-                    onClick={() => toggleEvalField(s.scoutId, "clothes")}
-                  >
-                    <span>👕 اللبس</span>
-                    <span>{ev.clothes ? "✓ +10" : "+10"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`scores-page__check-btn ${ev.notebook ? "checked" : ""}`}
-                    onClick={() => toggleEvalField(s.scoutId, "notebook")}
-                  >
-                    <span>📒 الكشكول</span>
-                    <span>{ev.notebook ? "✓ +10" : "+10"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`scores-page__check-btn ${ev.participation ? "checked" : ""}`}
-                    onClick={() => toggleEvalField(s.scoutId, "participation")}
-                  >
-                    <span>⭐ المشاركة</span>
-                    <span>{ev.participation ? "✓ +10" : "+10"}</span>
-                  </button>
+                  {(
+                    ["clothes", "notebook", "participation"] as const
+                  ).map((field) => {
+                    const labels = {
+                      clothes: "👕 اللبس",
+                      notebook: "📒 الكشكول",
+                      participation: "⭐ المشاركة",
+                    };
+                    return (
+                      <div key={field} className="scores-page__check-btn scores-page__check-btn--num">
+                        <span>{labels[field]}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={10}
+                          value={ev[field] ?? 0}
+                          onChange={(e) =>
+                            setEvalField(
+                              s.scoutId,
+                              field,
+                              parseInt(e.target.value) || 0,
+                            )
+                          }
+                          className="scores-page__num-input"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -530,7 +539,7 @@ export default function ScoresPage() {
                 <th>الحضور</th>
                 <th>الاعتذار</th>
                 <th>القداسات</th>
-                <th>المجموع الكلي</th>
+                <th>المجموع</th>
               </tr>
             </thead>
             <tbody>
@@ -542,7 +551,7 @@ export default function ScoresPage() {
                   <td>{s.excusedCount}</td>
                   <td>{s.massesCount}</td>
                   <td className="scores-page__week-score">
-                    {s.totalScore} / {s.maxPossibleScore}
+                    {s.totalScore}
                   </td>
                 </tr>
               ))}
@@ -553,3 +562,4 @@ export default function ScoresPage() {
     </div>
   );
 }
+
