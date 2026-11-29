@@ -330,6 +330,7 @@ async function getAllItems(req: Request, res: Response) {
       OtherItem: true,
       Subscription: true,
     },
+    orderBy: { timestamp: "desc" },
   });
 
   financeItems = financeItems.map((item: any) => {
