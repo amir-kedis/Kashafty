@@ -297,13 +297,6 @@ async function getWeeklySubscriptions(_: Request, res: Response) {
     return res.status(404).json({ message: "No term found" });
   }
 
-  const rows = await prisma.subscription.groupBy({
-    by: ["weekNumber"],
-    where: { termNumber: currentTerm.termNumber },
-    _sum: { itemId: false } as any,
-  });
-
-  // Use raw query for sum
   const result = await prisma.$queryRaw<
     { weekNumber: number; total: number }[]
   >`
@@ -317,7 +310,10 @@ async function getWeeklySubscriptions(_: Request, res: Response) {
 
   return res.status(200).json({
     message: "Get weekly subscriptions successfully",
-    body: result,
+    body: result.map((r) => ({
+      weekNumber: Number(r.weekNumber),
+      total: Number(r.total),
+    })),
   });
 }
 
