@@ -23,6 +23,7 @@ export interface MassItem {
   massId: number;
   title: string;
   date?: string | null;
+  points: number;
   attendedScoutIds: number[];
 }
 
@@ -72,7 +73,7 @@ export const scoreApiSlice = apiSlice.injectEndpoints({
     }),
     CreateMass: builder.mutation<
       { mass: any },
-      { baseName: string; suffixName: string; title: string; date?: string }
+      { baseName: string; suffixName: string; title: string; date?: string; points?: number }
     >({
       query: (body) => ({
         url: `${SCORES_URL}/masses`,

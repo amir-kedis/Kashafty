@@ -146,19 +146,25 @@ async function getScoresOverview(req: Request, res: Response) {
   }
 
   const massCounts = new Map<number, number>();
+  const massPts = new Map<number, number>();
+  let totalMassPoints = 0;
   for (const m of masses) {
+    const pts = m.points ?? 20;
+    totalMassPoints += pts;
     for (const ma of m.MassAttendance) {
       massCounts.set(ma.scoutId, (massCounts.get(ma.scoutId) || 0) + 1);
+      massPts.set(ma.scoutId, (massPts.get(ma.scoutId) || 0) + pts);
     }
   }
 
-  const maxPossibleScore = weeks.length * 50 + masses.length * 20;
+  const maxPossibleScore = weeks.length * 50 + totalMassPoints;
 
   const formattedScouts = scouts.map((s) => {
     const ac = attCounts.get(s.scoutId) || { att: 0, exc: 0, pts: 0 };
     const ePts = evalPts.get(s.scoutId) || 0;
     const mCount = massCounts.get(s.scoutId) || 0;
-    const totalScore = ac.pts + ePts + mCount * 20;
+    const mPts = massPts.get(s.scoutId) || 0;
+    const totalScore = ac.pts + ePts + mPts;
 
     const weekStatus = attMap.get(`${s.scoutId}_${selectedWeek}`) || null;
     const weekAttScore = attendancePoints(weekStatus);
@@ -195,6 +201,7 @@ async function getScoresOverview(req: Request, res: Response) {
     massId: m.massId,
     title: m.title,
     date: m.date,
+    points: m.points ?? 20,
     attendedScoutIds: m.MassAttendance.map((ma) => ma.scoutId),
   }));
 
@@ -265,17 +272,23 @@ async function upsertWeeklyEval(req: Request, res: Response) {
 }
 
 async function createMass(req: Request, res: Response) {
-  const { baseName: qBase, suffixName: qSuffix, title, date } = req.body as {
+  const { baseName: qBase, suffixName: qSuffix, title, date, points } = req.body as {
     baseName?: string;
     suffixName?: string;
     title: string;
     date?: string;
+    points?: number;
   };
 
   const { baseName, suffixName } = resolveSector(req, qBase, qSuffix);
   if (!baseName || !title?.trim()) {
-    throw new AppError(400, "Title and sector are required", "اسم القداس والقطاع مطلوبان");
+    throw new AppError(400, "Title and sector are required", "اسم النشاط والقطاع مطلوبان");
   }
+
+  const parsedPoints =
+    points !== undefined && points !== null && !isNaN(Number(points))
+      ? Math.max(0, Math.round(Number(points)))
+      : 20;
 
   const currentTerm = await prisma.term.findFirst({
     orderBy: { termNumber: "desc" },
@@ -289,6 +302,7 @@ async function createMass(req: Request, res: Response) {
     data: {
       title: title.trim(),
       date: date ? new Date(date) : null,
+      points: parsedPoints,
       termNumber: currentTerm.termNumber,
       sectorBaseName: baseName,
       sectorSuffixName: suffixName,

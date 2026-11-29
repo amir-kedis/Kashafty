@@ -269,6 +269,7 @@ model Mass {
   massId           Int              @id @default(autoincrement())
   title            String           @db.VarChar(255)
   date             DateTime?        @db.Date
+  points           Int              @default(20)
   termNumber       Int
   sectorBaseName   String           @db.VarChar(255)
   sectorSuffixName String           @db.VarChar(255)

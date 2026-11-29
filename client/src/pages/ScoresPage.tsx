@@ -94,9 +94,10 @@ export default function ScoresPage() {
   const [saveMassAttendance, { isLoading: isSavingMass }] =
     useSaveMassAttendanceMutation();
 
-  // Masses tab state
+  // Activities / Masses tab state
   const [newMassTitle, setNewMassTitle] = useState("");
   const [newMassDate, setNewMassDate] = useState("");
+  const [newMassPoints, setNewMassPoints] = useState<number>(20);
   const [selectedMassId, setSelectedMassId] = useState<number | null>(null);
   const [massScoutIds, setMassScoutIds] = useState<number[]>([]);
 
@@ -153,7 +154,7 @@ export default function ScoresPage() {
   const handleCreateMass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMassTitle.trim()) {
-      toast.error("اكتب اسم القداس");
+      toast.error("اكتب اسم النشاط");
       return;
     }
     try {
@@ -162,26 +163,28 @@ export default function ScoresPage() {
         suffixName: activeSector.suffixName,
         title: newMassTitle.trim(),
         date: newMassDate || undefined,
+        points: Math.max(0, Number(newMassPoints) || 0),
       }).unwrap();
       setNewMassTitle("");
       setNewMassDate("");
+      setNewMassPoints(20);
       if (res?.mass?.massId) {
         setSelectedMassId(res.mass.massId);
         setMassScoutIds([]);
       }
-      toast.success("تم إضافة القداس");
+      toast.success("تم إضافة النشاط");
     } catch (err: any) {
-      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء إضافة القداس");
+      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء إضافة النشاط");
     }
   };
 
   const handleDeleteMass = async (massId: number) => {
-    if (!window.confirm("حذف هذا القداس وكل حضوره؟")) return;
+    if (!window.confirm("حذف هذا النشاط وكل حضوره؟")) return;
     try {
       await deleteMass(massId).unwrap();
-      toast.success("تم حذف القداس");
+      toast.success("تم حذف النشاط");
     } catch {
-      toast.error("فشل حذف القداس");
+      toast.error("فشل حذف النشاط");
     }
   };
 
@@ -200,9 +203,9 @@ export default function ScoresPage() {
         massId: selectedMassId,
         scoutIds: massScoutIds,
       }).unwrap();
-      toast.success("تم حفظ حضور القداس بنجاح");
+      toast.success("تم حفظ حضور النشاط بنجاح");
     } catch {
-      toast.error("حدث خطأ أثناء حفظ حضور القداس");
+      toast.error("حدث خطأ أثناء حفظ حضور النشاط");
     }
   };
 
@@ -280,7 +283,7 @@ export default function ScoresPage() {
             className={`scores-page__tab ${tab === "masses" ? "active" : ""}`}
             onClick={() => setTab("masses")}
           >
-            ⛪ القداسات ({data?.masses?.length || 0})
+            🎯 الأنشطة ({data?.masses?.length || 0})
           </button>
           <button
             className={`scores-page__tab ${tab === "summary" ? "active" : ""}`}
@@ -414,13 +417,22 @@ export default function ScoresPage() {
       ) : tab === "masses" ? (
         <>
           <div className="scores-page__card">
-            <h3 style={{ marginTop: 0 }}>⛪ إضافة قداس جديد (+20 درجات للحضور)</h3>
+            <h3 style={{ marginTop: 0 }}>🎯 إضافة نشاط جديد (قداس، يوم روحي، رحلة...)</h3>
             <form className="scores-page__mass-form" onSubmit={handleCreateMass}>
               <input
                 type="text"
-                placeholder="اسم القداس (مثلاً: قداس 1 أو قداس الجمعة)"
+                placeholder="اسم النشاط (مثلاً: قداس، يوم روحي، رحلة...)"
                 value={newMassTitle}
                 onChange={(e) => setNewMassTitle(e.target.value)}
+              />
+              <input
+                type="number"
+                min={0}
+                placeholder="الدرجة"
+                title="درجة النشاط"
+                value={newMassPoints}
+                onChange={(e) => setNewMassPoints(Math.max(0, parseInt(e.target.value) || 0))}
+                style={{ maxWidth: "110px", textAlign: "center" }}
               />
               <input
                 type="date"
@@ -429,7 +441,7 @@ export default function ScoresPage() {
                 style={{ maxWidth: "180px" }}
               />
               <button type="submit" disabled={isCreatingMass}>
-                {isCreatingMass ? "جاري الإضافة..." : "＋ إضافة قداس"}
+                {isCreatingMass ? "جاري الإضافة..." : "＋ إضافة نشاط"}
               </button>
             </form>
           </div>
@@ -444,7 +456,7 @@ export default function ScoresPage() {
                     onClick={() => handleSelectMass(m.massId)}
                   >
                     <span>
-                      ⛪ {m.title} ({m.attendedScoutIds.length})
+                      🎯 {m.title} (+{m.points ?? 20}) ({m.attendedScoutIds.length})
                     </span>
                     <button
                       type="button"
@@ -496,20 +508,24 @@ export default function ScoresPage() {
                     </div>
                   </div>
 
-                  {filteredScouts.map((s) => {
-                    const checked = massScoutIds.includes(s.scoutId);
-                    return (
-                      <div
-                        key={s.scoutId}
-                        className={`scores-page__check-btn ${checked ? "checked" : ""}`}
-                        style={{ marginBottom: "0.55rem" }}
-                        onClick={() => toggleMassScout(s.scoutId)}
-                      >
-                        <span className="scores-page__scout-name">{s.name}</span>
-                        <span>{checked ? "✓ حضر (+20)" : "لم يحضر"}</span>
-                      </div>
-                    );
-                  })}
+                  {(() => {
+                    const activePoints =
+                      data.masses.find((m) => m.massId === selectedMassId)?.points ?? 20;
+                    return filteredScouts.map((s) => {
+                      const checked = massScoutIds.includes(s.scoutId);
+                      return (
+                        <div
+                          key={s.scoutId}
+                          className={`scores-page__check-btn ${checked ? "checked" : ""}`}
+                          style={{ marginBottom: "0.55rem" }}
+                          onClick={() => toggleMassScout(s.scoutId)}
+                        >
+                          <span className="scores-page__scout-name">{s.name}</span>
+                          <span>{checked ? `✓ حضر (+${activePoints})` : "لم يحضر"}</span>
+                        </div>
+                      );
+                    });
+                  })()}
 
                   <div className="scores-page__save-bar">
                     <button
@@ -517,7 +533,7 @@ export default function ScoresPage() {
                       disabled={isSavingMass}
                       onClick={handleSaveMassAttendance}
                     >
-                      {isSavingMass ? "جاري الحفظ..." : "💾 حفظ حضور القداس"}
+                      {isSavingMass ? "جاري الحفظ..." : "💾 حفظ حضور النشاط"}
                     </button>
                   </div>
                 </>
@@ -525,7 +541,7 @@ export default function ScoresPage() {
             </>
           ) : (
             <div className="scores-page__card">
-              لا توجد قداسات مضافة بعد. أضف أول قداس من الأعلى.
+              لا توجد أنشطة مضافة بعد. أضف أول نشاط من الأعلى.
             </div>
           )}
         </>
@@ -538,7 +554,7 @@ export default function ScoresPage() {
                 <th>الكشاف</th>
                 <th>الحضور</th>
                 <th>الاعتذار</th>
-                <th>القداسات</th>
+                <th>الأنشطة</th>
                 <th>المجموع</th>
               </tr>
             </thead>
