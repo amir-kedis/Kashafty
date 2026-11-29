@@ -105,7 +105,7 @@ async function getScoresOverview(req: Request, res: Response) {
       },
       include: {
         MassAttendance: {
-          select: { scoutId: true },
+          select: { scoutId: true, score: true },
         },
       },
       orderBy: { massId: "asc" },
@@ -149,11 +149,14 @@ async function getScoresOverview(req: Request, res: Response) {
   const massPts = new Map<number, number>();
   let totalMassPoints = 0;
   for (const m of masses) {
-    const pts = m.points ?? 20;
-    totalMassPoints += pts;
+    const fullPts = m.points ?? 20;
+    totalMassPoints += fullPts;
     for (const ma of m.MassAttendance) {
-      massCounts.set(ma.scoutId, (massCounts.get(ma.scoutId) || 0) + 1);
-      massPts.set(ma.scoutId, (massPts.get(ma.scoutId) || 0) + pts);
+      const earned = ma.score !== null && ma.score !== undefined ? ma.score : fullPts;
+      if (earned > 0) {
+        massCounts.set(ma.scoutId, (massCounts.get(ma.scoutId) || 0) + 1);
+      }
+      massPts.set(ma.scoutId, (massPts.get(ma.scoutId) || 0) + earned);
     }
   }
 
@@ -197,13 +200,22 @@ async function getScoresOverview(req: Request, res: Response) {
     };
   });
 
-  const formattedMasses = masses.map((m) => ({
-    massId: m.massId,
-    title: m.title,
-    date: m.date,
-    points: m.points ?? 20,
-    attendedScoutIds: m.MassAttendance.map((ma) => ma.scoutId),
-  }));
+  const formattedMasses = masses.map((m) => {
+    const fullPts = m.points ?? 20;
+    const scoutScores: Record<number, number> = {};
+    for (const ma of m.MassAttendance) {
+      scoutScores[ma.scoutId] =
+        ma.score !== null && ma.score !== undefined ? ma.score : fullPts;
+    }
+    return {
+      massId: m.massId,
+      title: m.title,
+      date: m.date,
+      points: fullPts,
+      attendedScoutIds: m.MassAttendance.map((ma) => ma.scoutId),
+      scoutScores,
+    };
+  });
 
   res.status(200).json({
     term: currentTerm,
@@ -338,15 +350,18 @@ async function deleteMass(req: Request, res: Response) {
 
 async function saveMassAttendance(req: Request, res: Response) {
   const massId = parseInt(req.params.massId, 10);
-  const { scoutIds } = req.body as { scoutIds: number[] };
+  const { scoutIds, records } = req.body as {
+    scoutIds?: number[];
+    records?: { scoutId: number; score: number }[];
+  };
 
-  if (isNaN(massId) || !Array.isArray(scoutIds)) {
+  if (isNaN(massId) || (!Array.isArray(scoutIds) && !Array.isArray(records))) {
     throw new AppError(400, "Invalid data", "بيانات غير صالحة");
   }
 
   const existing = await prisma.mass.findUnique({ where: { massId } });
   if (!existing) {
-    throw new AppError(404, "Mass not found", "القداس غير موجود");
+    throw new AppError(404, "Mass not found", "النشاط غير موجود");
   }
 
   const user = req.captain as any;
@@ -355,25 +370,37 @@ async function saveMassAttendance(req: Request, res: Response) {
     (existing.sectorBaseName !== user.rSectorBaseName ||
       existing.sectorSuffixName !== (user.rSectorSuffixName ?? ""))
   ) {
-    throw new AppError(403, "Forbidden", "غير مصرح بتعديل قداس قطاع آخر");
+    throw new AppError(403, "Forbidden", "غير مصرح بتعديل نشاط قطاع آخر");
   }
+
+  const maxPts = existing.points ?? 20;
+  const rowsToInsert = Array.isArray(records)
+    ? records
+        .map((r) => ({
+          massId,
+          scoutId: Number(r.scoutId),
+          score: Math.max(0, Math.min(maxPts, Math.round(Number(r.score) || 0))),
+        }))
+        .filter((r) => r.score > 0)
+    : (scoutIds || []).map((scoutId) => ({
+        massId,
+        scoutId: Number(scoutId),
+        score: maxPts,
+      }));
 
   await prisma.$transaction([
     prisma.massAttendance.deleteMany({ where: { massId } }),
-    ...(scoutIds.length > 0
+    ...(rowsToInsert.length > 0
       ? [
           prisma.massAttendance.createMany({
-            data: scoutIds.map((scoutId) => ({
-              massId,
-              scoutId: Number(scoutId),
-            })),
+            data: rowsToInsert,
             skipDuplicates: true,
           }),
         ]
       : []),
   ]);
 
-  res.status(200).json({ message: "Mass attendance saved" });
+  res.status(200).json({ message: "Activity attendance saved" });
 }
 
 export default {

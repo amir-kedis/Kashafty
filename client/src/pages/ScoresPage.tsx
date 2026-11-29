@@ -99,24 +99,34 @@ export default function ScoresPage() {
   const [newMassDate, setNewMassDate] = useState("");
   const [newMassPoints, setNewMassPoints] = useState<number>(20);
   const [selectedMassId, setSelectedMassId] = useState<number | null>(null);
-  const [massScoutIds, setMassScoutIds] = useState<number[]>([]);
+  const [massScores, setMassScores] = useState<Record<number, number>>({});
+
+  const buildMassScoresMap = (mass?: { points: number; attendedScoutIds: number[]; scoutScores?: Record<number, number> }) => {
+    if (!mass) return {};
+    if (mass.scoutScores) return { ...mass.scoutScores };
+    const map: Record<number, number> = {};
+    for (const id of mass.attendedScoutIds) {
+      map[id] = mass.points ?? 20;
+    }
+    return map;
+  };
 
   useEffect(() => {
     if (data?.masses && data.masses.length > 0) {
       const stillExists = data.masses.find((m) => m.massId === selectedMassId);
       const target = stillExists || data.masses[data.masses.length - 1];
       setSelectedMassId(target.massId);
-      setMassScoutIds(target.attendedScoutIds);
+      setMassScores(buildMassScoresMap(target));
     } else {
       setSelectedMassId(null);
-      setMassScoutIds([]);
+      setMassScores({});
     }
   }, [data?.masses]);
 
   const handleSelectMass = (massId: number) => {
     setSelectedMassId(massId);
     const found = data?.masses.find((m) => m.massId === massId);
-    setMassScoutIds(found?.attendedScoutIds || []);
+    setMassScores(buildMassScoresMap(found));
   };
 
   const setEvalField = (
@@ -170,7 +180,7 @@ export default function ScoresPage() {
       setNewMassPoints(20);
       if (res?.mass?.massId) {
         setSelectedMassId(res.mass.massId);
-        setMassScoutIds([]);
+        setMassScores({});
       }
       toast.success("تم إضافة النشاط");
     } catch (err: any) {
@@ -188,24 +198,37 @@ export default function ScoresPage() {
     }
   };
 
-  const toggleMassScout = (scoutId: number) => {
-    setMassScoutIds((prev) =>
-      prev.includes(scoutId)
-        ? prev.filter((id) => id !== scoutId)
-        : [...prev, scoutId],
-    );
+  const toggleMassFullScore = (scoutId: number, fullPoints: number) => {
+    setMassScores((prev) => {
+      const current = prev[scoutId] || 0;
+      return {
+        ...prev,
+        [scoutId]: current === fullPoints ? 0 : fullPoints,
+      };
+    });
+  };
+
+  const setMassScoutScore = (scoutId: number, val: number, maxPoints: number) => {
+    const clamped = Math.max(0, Math.min(maxPoints, val));
+    setMassScores((prev) => ({
+      ...prev,
+      [scoutId]: clamped,
+    }));
   };
 
   const handleSaveMassAttendance = async () => {
     if (!selectedMassId) return;
     try {
+      const records = Object.entries(massScores)
+        .map(([scoutId, score]) => ({ scoutId: Number(scoutId), score }))
+        .filter((r) => r.score > 0);
       await saveMassAttendance({
         massId: selectedMassId,
-        scoutIds: massScoutIds,
+        records,
       }).unwrap();
-      toast.success("تم حفظ حضور النشاط بنجاح");
+      toast.success("تم حفظ درجات النشاط بنجاح");
     } catch {
-      toast.error("حدث خطأ أثناء حفظ حضور النشاط");
+      toast.error("حدث خطأ أثناء حفظ درجات النشاط");
     }
   };
 
@@ -472,72 +495,104 @@ export default function ScoresPage() {
                 ))}
               </div>
 
-              {selectedMassId && (
-                <>
-                  <div
-                    className="scores-page__card"
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: "0.5rem",
-                    }}
-                  >
-                    <span>
-                      المحددون: <strong>{massScoutIds.length}</strong> /{" "}
-                      {data.scouts.length}
-                    </span>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <button
-                        type="button"
-                        className="scores-page__tab"
-                        onClick={() =>
-                          setMassScoutIds(data.scouts.map((s) => s.scoutId))
-                        }
-                      >
-                        تحديد الكل
-                      </button>
-                      <button
-                        type="button"
-                        className="scores-page__tab"
-                        onClick={() => setMassScoutIds([])}
-                      >
-                        إلغاء الكل
-                      </button>
+              {selectedMassId && (() => {
+                const activePoints =
+                  data.masses.find((m) => m.massId === selectedMassId)?.points ?? 20;
+                const activeCount = Object.values(massScores).filter((v) => v > 0).length;
+                return (
+                  <>
+                    <div
+                      className="scores-page__card"
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "0.5rem",
+                      }}
+                    >
+                      <span>
+                        الحاضرون: <strong>{activeCount}</strong> / {data.scouts.length}
+                      </span>
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <button
+                          type="button"
+                          className="scores-page__tab"
+                          onClick={() => {
+                            const all: Record<number, number> = {};
+                            for (const s of data.scouts) all[s.scoutId] = activePoints;
+                            setMassScores(all);
+                          }}
+                        >
+                          الدرجة الكاملة للكل (+{activePoints})
+                        </button>
+                        <button
+                          type="button"
+                          className="scores-page__tab"
+                          onClick={() => setMassScores({})}
+                        >
+                          تصفير الكل
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {(() => {
-                    const activePoints =
-                      data.masses.find((m) => m.massId === selectedMassId)?.points ?? 20;
-                    return filteredScouts.map((s) => {
-                      const checked = massScoutIds.includes(s.scoutId);
+                    {filteredScouts.map((s) => {
+                      const score = massScores[s.scoutId] || 0;
+                      const isFull = score === activePoints && activePoints > 0;
+                      const hasScore = score > 0;
                       return (
                         <div
                           key={s.scoutId}
-                          className={`scores-page__check-btn ${checked ? "checked" : ""}`}
-                          style={{ marginBottom: "0.55rem" }}
-                          onClick={() => toggleMassScout(s.scoutId)}
+                          className={`scores-page__check-btn ${hasScore ? "checked" : ""}`}
+                          style={{
+                            marginBottom: "0.55rem",
+                            cursor: "default",
+                            gap: "0.75rem",
+                            flexWrap: "wrap",
+                          }}
                         >
                           <span className="scores-page__scout-name">{s.name}</span>
-                          <span>{checked ? `✓ حضر (+${activePoints})` : "لم يحضر"}</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                            <button
+                              type="button"
+                              className={`scores-page__tab ${isFull ? "active" : ""}`}
+                              style={{ padding: "0.35rem 0.75rem", fontSize: "0.85rem" }}
+                              onClick={() => toggleMassFullScore(s.scoutId, activePoints)}
+                            >
+                              {isFull ? `✓ الدرجة الكاملة (+${activePoints})` : `الدرجة الكاملة (+${activePoints})`}
+                            </button>
+                            <input
+                              type="number"
+                              min={0}
+                              max={activePoints}
+                              value={score}
+                              onChange={(e) =>
+                                setMassScoutScore(
+                                  s.scoutId,
+                                  parseInt(e.target.value) || 0,
+                                  activePoints,
+                                )
+                              }
+                              className="scores-page__num-input"
+                              title={`من 0 إلى ${activePoints}`}
+                            />
+                          </div>
                         </div>
                       );
-                    });
-                  })()}
+                    })}
 
-                  <div className="scores-page__save-bar">
-                    <button
-                      className="scores-page__save-btn"
-                      disabled={isSavingMass}
-                      onClick={handleSaveMassAttendance}
-                    >
-                      {isSavingMass ? "جاري الحفظ..." : "💾 حفظ حضور النشاط"}
-                    </button>
-                  </div>
-                </>
-              )}
+                    <div className="scores-page__save-bar">
+                      <button
+                        className="scores-page__save-btn"
+                        disabled={isSavingMass}
+                        onClick={handleSaveMassAttendance}
+                      >
+                        {isSavingMass ? "جاري الحفظ..." : "💾 حفظ درجات النشاط"}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </>
           ) : (
             <div className="scores-page__card">

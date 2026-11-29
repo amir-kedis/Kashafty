@@ -281,6 +281,7 @@ model Mass {
 model MassAttendance {
   massId  Int
   scoutId Int
+  score   Int?
   Mass    Mass  @relation(fields: [massId], references: [massId], onDelete: Cascade, map: "massAttendance_mass_FK")
   Scout   Scout @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade, map: "massAttendance_scout_FK")
 

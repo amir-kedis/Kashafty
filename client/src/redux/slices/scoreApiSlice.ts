@@ -25,6 +25,7 @@ export interface MassItem {
   date?: string | null;
   points: number;
   attendedScoutIds: number[];
+  scoutScores?: Record<number, number>;
 }
 
 export interface ScoresOverviewResponse {
@@ -91,12 +92,12 @@ export const scoreApiSlice = apiSlice.injectEndpoints({
     }),
     SaveMassAttendance: builder.mutation<
       { message: string },
-      { massId: number; scoutIds: number[] }
+      { massId: number; records: { scoutId: number; score: number }[] }
     >({
-      query: ({ massId, scoutIds }) => ({
+      query: ({ massId, records }) => ({
         url: `${SCORES_URL}/masses/${massId}/attendance`,
         method: "POST",
-        body: { scoutIds },
+        body: { records },
       }),
       invalidatesTags: ["Scores"],
     }),
