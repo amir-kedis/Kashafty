@@ -29,9 +29,14 @@ const InfoSectionMoneyPage: React.FC = () => {
     <div className="all-info" style={{ width: "100%" }}>
       <section className="info-section" style={{ width: "100%" }}>
         <InfoBox
-          title="محتوى الخزنة"
-          value={isFetchingBudget ? "جاري التحميل" : budget?.body + " جنيه"}
+          title="محتوى الخزنة الكلي"
+          value={isFetchingBudget ? "جاري التحميل" : budget?.body?.total + " جنيه"}
           color="purple"
+        />
+        <InfoBox
+          title="إيرادات الفترة الحالية"
+          value={isFetchingBudget ? "جاري التحميل" : budget?.body?.currentTerm + " جنيه"}
+          color="colorful"
         />
         <InfoBox
           title="اشتراك الاسبوع الحالي"

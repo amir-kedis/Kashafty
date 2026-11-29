@@ -17,33 +17,43 @@ interface GetSubscriptionRequest extends Request {
 // @access  Private
 
 async function getBudget(_: Request, res: Response) {
+  // All-time totals
   const incomeAgg = await prisma.financeItem.aggregate({
-    _sum: {
-      value: true,
-    },
-    where: {
-      type: "income",
-    },
+    _sum: { value: true },
+    where: { type: "income" },
   });
-
   const income = incomeAgg._sum.value || 0;
 
   const expenseAgg = await prisma.financeItem.aggregate({
-    _sum: {
-      value: true,
-    },
-    where: {
-      type: "expense",
-    },
+    _sum: { value: true },
+    where: { type: "expense" },
   });
-
   const expense = expenseAgg._sum.value || 0;
 
-  const budget = income - expense;
+  const totalBudget = income - expense;
+
+  // Current term totals (from term start date)
+  const currentTerm = await prisma.term.findFirst({
+    orderBy: { termNumber: "desc" },
+  });
+
+  let termBudget = 0;
+  if (currentTerm) {
+    const termIncomeAgg = await prisma.financeItem.aggregate({
+      _sum: { value: true },
+      where: { type: "income", timestamp: { gte: currentTerm.startDate } },
+    });
+    const termExpenseAgg = await prisma.financeItem.aggregate({
+      _sum: { value: true },
+      where: { type: "expense", timestamp: { gte: currentTerm.startDate } },
+    });
+    termBudget =
+      (termIncomeAgg._sum.value || 0) - (termExpenseAgg._sum.value || 0);
+  }
 
   return res.status(200).json({
     message: "Get budget successfully",
-    body: budget,
+    body: { total: totalBudget, currentTerm: termBudget },
   });
 }
 

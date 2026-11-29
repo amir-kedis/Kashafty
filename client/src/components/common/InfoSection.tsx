@@ -40,15 +40,26 @@ export default function InfoSection() {
     return (
       <>
         <InfoBox
-          title="محتوى الخزنة"
+          title="محتوى الخزنة الكلي"
           value={
             isFetchingBudget
               ? "جاري التحميل"
               : !budget
                 ? "لا يوجد بيانات"
-                : budget?.body + " جنيه"
+                : budget?.body?.total + " جنيه"
           }
           color="purple"
+        />
+        <InfoBox
+          title="إيرادات الفترة الحالية"
+          value={
+            isFetchingBudget
+              ? "جاري التحميل"
+              : !budget
+                ? "لا يوجد بيانات"
+                : budget?.body?.currentTerm + " جنيه"
+          }
+          color="colorful"
         />
         <InfoBox
           title="متوسط نسبة الحضور"
