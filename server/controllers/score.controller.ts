@@ -160,7 +160,7 @@ async function getScoresOverview(req: Request, res: Response) {
     }
   }
 
-  const maxPossibleScore = weeks.length * 50 + totalMassPoints;
+  const maxPossibleScore = weeks.length * 100 + totalMassPoints;
 
   const formattedScouts = scouts.map((s) => {
     const ac = attCounts.get(s.scoutId) || { att: 0, exc: 0, pts: 0 };
@@ -228,7 +228,7 @@ async function getScoresOverview(req: Request, res: Response) {
 
 function clampScore(val: unknown): number {
   const n = Math.round(Number(val) || 0);
-  return Math.max(0, Math.min(10, n));
+  return Math.max(0, Math.min(100, n));
 }
 
 async function upsertWeeklyEval(req: Request, res: Response) {

@@ -138,7 +138,7 @@ export default function ScoresPage() {
       ...prev,
       [scoutId]: {
         ...(prev[scoutId] || { clothes: 0, notebook: 0, participation: 0 }),
-        [field]: Math.max(0, Math.min(10, value)),
+        [field]: Math.max(0, Math.min(100, value)),
       },
     }));
   };
@@ -386,7 +386,7 @@ export default function ScoresPage() {
                   <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
                     {statusBadge(s.weekStatus, s.weekAttScore)}
                     <span className="scores-page__week-score">
-                      {liveWeekScore} / 50
+                      {liveWeekScore} / 100
                     </span>
                   </div>
                 </div>
@@ -406,7 +406,7 @@ export default function ScoresPage() {
                         <input
                           type="number"
                           min={0}
-                          max={10}
+                          max={100}
                           value={ev[field] ?? 0}
                           onChange={(e) =>
                             setEvalField(
