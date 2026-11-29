@@ -35,6 +35,7 @@ export const apiSlice = createApi({
     "Activities",
     "AttendanceRate",
     "Money",
+    "Scores",
   ],
   endpoints: () => ({}),
 });

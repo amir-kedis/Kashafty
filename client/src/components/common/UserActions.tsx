@@ -141,6 +141,12 @@ export default function UserActions() {
         >
           إحصائيات القادة
         </NewFeatureButton>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Scores"]}
+          className="Button--medium Button--regular"
+        >
+          تقييم أفراد
+        </NewFeatureButton>
         <Button
           linkTo={ActionRoutes["Start New Term"]}
           className="Button--medium span-2-cols Button--success"
@@ -234,6 +240,12 @@ export default function UserActions() {
         >
           إحصائيات القادة
         </NewFeatureButton>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Scores"]}
+          className="Button--medium Button--regular"
+        >
+          تقييم أفراد
+        </NewFeatureButton>
         <Button
           linkTo={ActionRoutes["Record Captain Absence"]}
           className="Button--medium span-2-cols Button--success"
@@ -285,13 +297,12 @@ export default function UserActions() {
         >
           المواضيع
         </Button>
-        <Button
-          disabled
+        <NewFeatureButton
           linkTo={ActionRoutes["Scores"]}
           className="Button--medium Button--regular"
         >
           تقييم أفراد
-        </Button>
+        </NewFeatureButton>
         <NewFeatureButton
           linkTo={ActionRoutes["Sector"]}
           className="Button--medium Button--regular"

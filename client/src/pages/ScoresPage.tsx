@@ -1,0 +1,555 @@
+import { useEffect, useMemo, useState } from "react";
+import useAuthUser from "react-auth-kit/hooks/useAuthUser";
+import { toast } from "react-toastify";
+import PageTitle from "../components/common/PageTitle";
+import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
+import {
+  useGetScoresOverviewQuery,
+  useSaveWeeklyEvalMutation,
+  useCreateMassMutation,
+  useDeleteMassMutation,
+  useSaveMassAttendanceMutation,
+} from "../redux/slices/scoreApiSlice";
+import "./ScoresPage.scss";
+
+type TabType = "weekly" | "masses" | "summary";
+
+interface LocalEvalState {
+  [scoutId: number]: {
+    clothes: boolean;
+    notebook: boolean;
+    participation: boolean;
+  };
+}
+
+export default function ScoresPage() {
+  const user = useAuthUser() as any;
+  const isRegular = user?.type === "regular";
+
+  const { data: sectorsData } = useGetSectorsQuery(undefined, {
+    skip: isRegular,
+  });
+  const allSectors: { baseName: string; suffixName: string }[] =
+    sectorsData?.body || [];
+
+  const [selectedSectorKey, setSelectedSectorKey] = useState<string>(() => {
+    if (user?.rSectorBaseName) {
+      return `${user.rSectorBaseName}|||${user.rSectorSuffixName ?? ""}`;
+    }
+    return "";
+  });
+
+  useEffect(() => {
+    if (!selectedSectorKey && allSectors.length > 0) {
+      setSelectedSectorKey(
+        `${allSectors[0].baseName}|||${allSectors[0].suffixName ?? ""}`,
+      );
+    }
+  }, [allSectors, selectedSectorKey]);
+
+  const activeSector = useMemo(() => {
+    if (isRegular) {
+      return {
+        baseName: user?.rSectorBaseName || "",
+        suffixName: user?.rSectorSuffixName ?? "",
+      };
+    }
+    const [baseName = "", suffixName = ""] = selectedSectorKey.split("|||");
+    return { baseName, suffixName };
+  }, [isRegular, user, selectedSectorKey]);
+
+  const [tab, setTab] = useState<TabType>("weekly");
+  const [selectedWeek, setSelectedWeek] = useState<number>(1);
+  const [search, setSearch] = useState("");
+
+  const { data, isLoading, isFetching } = useGetScoresOverviewQuery(
+    {
+      baseName: activeSector.baseName,
+      suffixName: activeSector.suffixName,
+      weekNumber: selectedWeek,
+    },
+    { skip: !activeSector.baseName },
+  );
+
+  // Sync local weekly eval checkboxes when data loads or week changes
+  const [localEvals, setLocalEvals] = useState<LocalEvalState>({});
+  useEffect(() => {
+    if (data?.scouts) {
+      const next: LocalEvalState = {};
+      for (const s of data.scouts) {
+        next[s.scoutId] = {
+          clothes: s.clothes,
+          notebook: s.notebook,
+          participation: s.participation,
+        };
+      }
+      setLocalEvals(next);
+    }
+  }, [data?.scouts, selectedWeek, activeSector.baseName, activeSector.suffixName]);
+
+  const [saveWeeklyEval, { isLoading: isSavingWeekly }] =
+    useSaveWeeklyEvalMutation();
+  const [createMass, { isLoading: isCreatingMass }] = useCreateMassMutation();
+  const [deleteMass] = useDeleteMassMutation();
+  const [saveMassAttendance, { isLoading: isSavingMass }] =
+    useSaveMassAttendanceMutation();
+
+  // Masses tab state
+  const [newMassTitle, setNewMassTitle] = useState("");
+  const [newMassDate, setNewMassDate] = useState("");
+  const [selectedMassId, setSelectedMassId] = useState<number | null>(null);
+  const [massScoutIds, setMassScoutIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (data?.masses && data.masses.length > 0) {
+      const stillExists = data.masses.find((m) => m.massId === selectedMassId);
+      const target = stillExists || data.masses[data.masses.length - 1];
+      setSelectedMassId(target.massId);
+      setMassScoutIds(target.attendedScoutIds);
+    } else {
+      setSelectedMassId(null);
+      setMassScoutIds([]);
+    }
+  }, [data?.masses]);
+
+  const handleSelectMass = (massId: number) => {
+    setSelectedMassId(massId);
+    const found = data?.masses.find((m) => m.massId === massId);
+    setMassScoutIds(found?.attendedScoutIds || []);
+  };
+
+  const toggleEvalField = (
+    scoutId: number,
+    field: "clothes" | "notebook" | "participation",
+  ) => {
+    setLocalEvals((prev) => ({
+      ...prev,
+      [scoutId]: {
+        ...(prev[scoutId] || {
+          clothes: false,
+          notebook: false,
+          participation: false,
+        }),
+        [field]: !prev[scoutId]?.[field],
+      },
+    }));
+  };
+
+  const handleSaveWeekly = async () => {
+    if (!data?.scouts.length) return;
+    try {
+      await saveWeeklyEval({
+        weekNumber: selectedWeek,
+        records: data.scouts.map((s) => ({
+          scoutId: s.scoutId,
+          clothes: localEvals[s.scoutId]?.clothes ?? false,
+          notebook: localEvals[s.scoutId]?.notebook ?? false,
+          participation: localEvals[s.scoutId]?.participation ?? false,
+        })),
+      }).unwrap();
+      toast.success("تم حفظ تقييم الأسبوع بنجاح");
+    } catch (err: any) {
+      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء الحفظ");
+    }
+  };
+
+  const handleCreateMass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMassTitle.trim()) {
+      toast.error("اكتب اسم القداس");
+      return;
+    }
+    try {
+      const res = await createMass({
+        baseName: activeSector.baseName,
+        suffixName: activeSector.suffixName,
+        title: newMassTitle.trim(),
+        date: newMassDate || undefined,
+      }).unwrap();
+      setNewMassTitle("");
+      setNewMassDate("");
+      if (res?.mass?.massId) {
+        setSelectedMassId(res.mass.massId);
+        setMassScoutIds([]);
+      }
+      toast.success("تم إضافة القداس");
+    } catch (err: any) {
+      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء إضافة القداس");
+    }
+  };
+
+  const handleDeleteMass = async (massId: number) => {
+    if (!window.confirm("حذف هذا القداس وكل حضوره؟")) return;
+    try {
+      await deleteMass(massId).unwrap();
+      toast.success("تم حذف القداس");
+    } catch {
+      toast.error("فشل حذف القداس");
+    }
+  };
+
+  const toggleMassScout = (scoutId: number) => {
+    setMassScoutIds((prev) =>
+      prev.includes(scoutId)
+        ? prev.filter((id) => id !== scoutId)
+        : [...prev, scoutId],
+    );
+  };
+
+  const handleSaveMassAttendance = async () => {
+    if (!selectedMassId) return;
+    try {
+      await saveMassAttendance({
+        massId: selectedMassId,
+        scoutIds: massScoutIds,
+      }).unwrap();
+      toast.success("تم حفظ حضور القداس بنجاح");
+    } catch {
+      toast.error("حدث خطأ أثناء حفظ حضور القداس");
+    }
+  };
+
+  const statusBadge = (status: string | null, pts: number) => {
+    if (status === "attended") {
+      return (
+        <span className="scores-page__badge scores-page__badge--attended">
+          حاضر (+{pts})
+        </span>
+      );
+    }
+    if (status === "execused" || status === "termExecused") {
+      return (
+        <span className="scores-page__badge scores-page__badge--excused">
+          اعتذار (+{pts})
+        </span>
+      );
+    }
+    if (status === "absent") {
+      return (
+        <span className="scores-page__badge scores-page__badge--absent">
+          غياب (0)
+        </span>
+      );
+    }
+    return (
+      <span className="scores-page__badge scores-page__badge--none">
+        لم يُسجل الغياب بعد (0)
+      </span>
+    );
+  };
+
+  const filteredScouts = useMemo(() => {
+    const list = data?.scouts || [];
+    if (!search.trim()) return list;
+    return list.filter((s) => s.name.includes(search.trim()));
+  }, [data?.scouts, search]);
+
+  const sortedSummaryScouts = useMemo(() => {
+    return [...filteredScouts].sort((a, b) => b.totalScore - a.totalScore);
+  }, [filteredScouts]);
+
+  const weeks = data?.weeks || [];
+
+  return (
+    <div className="scores-page">
+      <PageTitle title="تقييم الأفراد" />
+
+      <div className="scores-page__controls">
+        {!isRegular && (
+          <select
+            className="scores-page__sector-select"
+            value={selectedSectorKey}
+            onChange={(e) => setSelectedSectorKey(e.target.value)}
+          >
+            {allSectors.map((sec) => {
+              const key = `${sec.baseName}|||${sec.suffixName ?? ""}`;
+              return (
+                <option key={key} value={key}>
+                  {sec.baseName} {sec.suffixName}
+                </option>
+              );
+            })}
+          </select>
+        )}
+
+        <div className="scores-page__tabs">
+          <button
+            className={`scores-page__tab ${tab === "weekly" ? "active" : ""}`}
+            onClick={() => setTab("weekly")}
+          >
+            📅 التقييم الأسبوعي
+          </button>
+          <button
+            className={`scores-page__tab ${tab === "masses" ? "active" : ""}`}
+            onClick={() => setTab("masses")}
+          >
+            ⛪ القداسات ({data?.masses?.length || 0})
+          </button>
+          <button
+            className={`scores-page__tab ${tab === "summary" ? "active" : ""}`}
+            onClick={() => setTab("summary")}
+          >
+            🏆 الملخص والترتيب
+          </button>
+        </div>
+      </div>
+
+      <input
+        className="scores-page__search"
+        placeholder="🔍 ابحث باسم الكشاف..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
+      {isLoading ? (
+        <div className="scores-page__card">جاري التحميل...</div>
+      ) : tab === "weekly" ? (
+        <>
+          <div className="scores-page__week-nav">
+            <button
+              disabled={selectedWeek <= 1}
+              onClick={() => setSelectedWeek((w) => Math.max(1, w - 1))}
+            >
+              ‹ السابق
+            </button>
+
+            <select
+              value={selectedWeek}
+              onChange={(e) => setSelectedWeek(Number(e.target.value))}
+            >
+              {weeks.map((w) => (
+                <option key={w.weekNumber} value={w.weekNumber}>
+                  الأسبوع {w.weekNumber}
+                </option>
+              ))}
+            </select>
+
+            <button
+              disabled={selectedWeek >= (weeks[weeks.length - 1]?.weekNumber || 1)}
+              onClick={() =>
+                setSelectedWeek((w) =>
+                  Math.min(weeks[weeks.length - 1]?.weekNumber || w, w + 1),
+                )
+              }
+            >
+              التالي ›
+            </button>
+          </div>
+
+          {filteredScouts.map((s) => {
+            const ev = localEvals[s.scoutId] || {
+              clothes: false,
+              notebook: false,
+              participation: false,
+            };
+            const liveWeekScore =
+              s.weekAttScore +
+              (ev.clothes ? 10 : 0) +
+              (ev.notebook ? 10 : 0) +
+              (ev.participation ? 10 : 0);
+
+            return (
+              <div key={s.scoutId} className="scores-page__scout-row">
+                <div className="scores-page__scout-header">
+                  <div className="scores-page__scout-name">{s.name}</div>
+                  <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+                    {statusBadge(s.weekStatus, s.weekAttScore)}
+                    <span className="scores-page__week-score">
+                      {liveWeekScore} / 50
+                    </span>
+                  </div>
+                </div>
+
+                <div className="scores-page__checks">
+                  <button
+                    type="button"
+                    className={`scores-page__check-btn ${ev.clothes ? "checked" : ""}`}
+                    onClick={() => toggleEvalField(s.scoutId, "clothes")}
+                  >
+                    <span>👕 اللبس</span>
+                    <span>{ev.clothes ? "✓ +10" : "+10"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`scores-page__check-btn ${ev.notebook ? "checked" : ""}`}
+                    onClick={() => toggleEvalField(s.scoutId, "notebook")}
+                  >
+                    <span>📒 الكشكول</span>
+                    <span>{ev.notebook ? "✓ +10" : "+10"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`scores-page__check-btn ${ev.participation ? "checked" : ""}`}
+                    onClick={() => toggleEvalField(s.scoutId, "participation")}
+                  >
+                    <span>⭐ المشاركة</span>
+                    <span>{ev.participation ? "✓ +10" : "+10"}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+
+          {filteredScouts.length > 0 && (
+            <div className="scores-page__save-bar">
+              <button
+                className="scores-page__save-btn"
+                disabled={isSavingWeekly || isFetching}
+                onClick={handleSaveWeekly}
+              >
+                {isSavingWeekly ? "جاري الحفظ..." : "💾 حفظ تقييم الأسبوع"}
+              </button>
+            </div>
+          )}
+        </>
+      ) : tab === "masses" ? (
+        <>
+          <div className="scores-page__card">
+            <h3 style={{ marginTop: 0 }}>⛪ إضافة قداس جديد (+10 درجات للحضور)</h3>
+            <form className="scores-page__mass-form" onSubmit={handleCreateMass}>
+              <input
+                type="text"
+                placeholder="اسم القداس (مثلاً: قداس 1 أو قداس الجمعة)"
+                value={newMassTitle}
+                onChange={(e) => setNewMassTitle(e.target.value)}
+              />
+              <input
+                type="date"
+                value={newMassDate}
+                onChange={(e) => setNewMassDate(e.target.value)}
+                style={{ maxWidth: "180px" }}
+              />
+              <button type="submit" disabled={isCreatingMass}>
+                {isCreatingMass ? "جاري الإضافة..." : "＋ إضافة قداس"}
+              </button>
+            </form>
+          </div>
+
+          {data?.masses && data.masses.length > 0 ? (
+            <>
+              <div className="scores-page__mass-pills">
+                {data.masses.map((m) => (
+                  <div
+                    key={m.massId}
+                    className={`scores-page__mass-pill ${selectedMassId === m.massId ? "active" : ""}`}
+                    onClick={() => handleSelectMass(m.massId)}
+                  >
+                    <span>
+                      ⛪ {m.title} ({m.attendedScoutIds.length})
+                    </span>
+                    <button
+                      type="button"
+                      className="scores-page__del-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteMass(m.massId);
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {selectedMassId && (
+                <>
+                  <div
+                    className="scores-page__card"
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <span>
+                      المحددون: <strong>{massScoutIds.length}</strong> /{" "}
+                      {data.scouts.length}
+                    </span>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <button
+                        type="button"
+                        className="scores-page__tab"
+                        onClick={() =>
+                          setMassScoutIds(data.scouts.map((s) => s.scoutId))
+                        }
+                      >
+                        تحديد الكل
+                      </button>
+                      <button
+                        type="button"
+                        className="scores-page__tab"
+                        onClick={() => setMassScoutIds([])}
+                      >
+                        إلغاء الكل
+                      </button>
+                    </div>
+                  </div>
+
+                  {filteredScouts.map((s) => {
+                    const checked = massScoutIds.includes(s.scoutId);
+                    return (
+                      <div
+                        key={s.scoutId}
+                        className={`scores-page__check-btn ${checked ? "checked" : ""}`}
+                        style={{ marginBottom: "0.55rem" }}
+                        onClick={() => toggleMassScout(s.scoutId)}
+                      >
+                        <span className="scores-page__scout-name">{s.name}</span>
+                        <span>{checked ? "✓ حضر (+10)" : "لم يحضر"}</span>
+                      </div>
+                    );
+                  })}
+
+                  <div className="scores-page__save-bar">
+                    <button
+                      className="scores-page__save-btn"
+                      disabled={isSavingMass}
+                      onClick={handleSaveMassAttendance}
+                    >
+                      {isSavingMass ? "جاري الحفظ..." : "💾 حفظ حضور القداس"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <div className="scores-page__card">
+              لا توجد قداسات مضافة بعد. أضف أول قداس من الأعلى.
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="scores-page__card scores-page__table-wrap">
+          <table className="scores-page__table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الكشاف</th>
+                <th>الحضور</th>
+                <th>الاعتذار</th>
+                <th>القداسات</th>
+                <th>المجموع الكلي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedSummaryScouts.map((s, idx) => (
+                <tr key={s.scoutId}>
+                  <td>{idx + 1}</td>
+                  <td>{s.name}</td>
+                  <td>{s.attendedCount}</td>
+                  <td>{s.excusedCount}</td>
+                  <td>{s.massesCount}</td>
+                  <td className="scores-page__week-score">
+                    {s.totalScore} / {s.maxPossibleScore}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

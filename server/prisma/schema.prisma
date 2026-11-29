@@ -152,6 +152,8 @@ model Scout {
   Sector             Sector               @relation(fields: [sectorSuffixName, sectorBaseName], references: [suffixName, baseName], map: "scout_sector_FK")
   ScoutAttendance    ScoutAttendance[]
   ScoutScore         ScoutScore[]
+  ScoutWeeklyEval    ScoutWeeklyEval[]
+  MassAttendance     MassAttendance[]
 }
 
 model ScoutAttendance {
@@ -187,6 +189,7 @@ model Sector {
   Captain_Sector_unitCaptainIdToCaptain                     Captain?                      @relation("Sector_unitCaptainIdToCaptain", fields: [unitCaptainId], references: [captainId], onUpdate: Restrict, map: "sector_unitCaptain_FK")
   SessionSectorParticipation                                SessionSectorParticipation[]
   Subscription                                              Subscription[]
+  Mass                                                      Mass[]
 
   @@id([baseName, suffixName])
 }
@@ -230,6 +233,7 @@ model Term {
   startDate  DateTime @db.Date
   endDate    DateTime @db.Date
   Week       Week[]
+  Mass       Mass[]
 }
 
 model Week {
@@ -240,11 +244,46 @@ model Week {
   Activity          Activity[]
   CaptainAttendance CaptainAttendance[]
   ScoutAttendance   ScoutAttendance[]
+  ScoutWeeklyEval   ScoutWeeklyEval[]
   Session           Session[]
   Subscription      Subscription[]
   Term              Term                @relation(fields: [termNumber], references: [termNumber], onDelete: Cascade, map: "week_term_FK")
 
   @@id([weekNumber, termNumber])
+}
+
+model ScoutWeeklyEval {
+  scoutId       Int
+  weekNumber    Int
+  termNumber    Int
+  clothes       Boolean @default(false)
+  notebook      Boolean @default(false)
+  participation Boolean @default(false)
+  Scout         Scout   @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade, onUpdate: Restrict, map: "eval_scout_FK")
+  Week          Week    @relation(fields: [weekNumber, termNumber], references: [weekNumber, termNumber], onUpdate: Restrict, map: "eval_week_FK")
+
+  @@id([scoutId, weekNumber, termNumber])
+}
+
+model Mass {
+  massId           Int              @id @default(autoincrement())
+  title            String           @db.VarChar(255)
+  date             DateTime?        @db.Date
+  termNumber       Int
+  sectorBaseName   String           @db.VarChar(255)
+  sectorSuffixName String           @db.VarChar(255)
+  Term             Term             @relation(fields: [termNumber], references: [termNumber], onDelete: Cascade, map: "mass_term_FK")
+  Sector           Sector           @relation(fields: [sectorBaseName, sectorSuffixName], references: [baseName, suffixName], onDelete: Cascade, map: "mass_sector_FK")
+  MassAttendance   MassAttendance[]
+}
+
+model MassAttendance {
+  massId  Int
+  scoutId Int
+  Mass    Mass  @relation(fields: [massId], references: [massId], onDelete: Cascade, map: "massAttendance_mass_FK")
+  Scout   Scout @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade, map: "massAttendance_scout_FK")
+
+  @@id([massId, scoutId])
 }
 
 enum ActivityType {
