@@ -152,13 +152,13 @@ async function getScoresOverview(req: Request, res: Response) {
     }
   }
 
-  const maxPossibleScore = weeks.length * 50 + masses.length * 10;
+  const maxPossibleScore = weeks.length * 50 + masses.length * 20;
 
   const formattedScouts = scouts.map((s) => {
     const ac = attCounts.get(s.scoutId) || { att: 0, exc: 0, pts: 0 };
     const ePts = evalPts.get(s.scoutId) || 0;
     const mCount = massCounts.get(s.scoutId) || 0;
-    const totalScore = ac.pts + ePts + mCount * 10;
+    const totalScore = ac.pts + ePts + mCount * 20;
 
     const weekStatus = attMap.get(`${s.scoutId}_${selectedWeek}`) || null;
     const weekAttScore = attendancePoints(weekStatus);

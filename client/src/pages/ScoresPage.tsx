@@ -414,7 +414,7 @@ export default function ScoresPage() {
       ) : tab === "masses" ? (
         <>
           <div className="scores-page__card">
-            <h3 style={{ marginTop: 0 }}>⛪ إضافة قداس جديد (+10 درجات للحضور)</h3>
+            <h3 style={{ marginTop: 0 }}>⛪ إضافة قداس جديد (+20 درجات للحضور)</h3>
             <form className="scores-page__mass-form" onSubmit={handleCreateMass}>
               <input
                 type="text"
@@ -506,7 +506,7 @@ export default function ScoresPage() {
                         onClick={() => toggleMassScout(s.scoutId)}
                       >
                         <span className="scores-page__scout-name">{s.name}</span>
-                        <span>{checked ? "✓ حضر (+10)" : "لم يحضر"}</span>
+                        <span>{checked ? "✓ حضر (+20)" : "لم يحضر"}</span>
                       </div>
                     );
                   })}
