@@ -55,6 +55,7 @@ interface AssignCaptainRequest extends Request {
 
 async function getAllSectors(_: GetAllSectorsRequest, res: Response) {
   const result = await prisma.sector.findMany({
+    where: { archived: false },
     orderBy: [{ baseName: "asc" }, { suffixName: "asc" }],
   });
 
@@ -75,6 +76,7 @@ async function getAllSectorsInUnit(
   const result = await prisma.sector.findMany({
     where: {
       unitCaptainId,
+      archived: false,
     },
     orderBy: [{ baseName: "asc" }, { suffixName: "asc" }],
   });

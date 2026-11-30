@@ -34,6 +34,7 @@ const reportController = {
     if (type === 'all_sectors') {
       // Get all sectors
       const sectors = await prisma.sector.findMany({
+        where: { archived: false },
         include: {
           Captain_Sector_unitCaptainIdToCaptain: true,
         },

@@ -59,7 +59,7 @@ async function getAllScouts(req: Request, res: Response) {
     scouts = await getScoutByName(req.query.name as string, {});
     count = scouts ? 1 : 0;
   } else {
-    scouts = await prisma.scout.findMany();
+    scouts = await prisma.scout.findMany({ where: { Sector: { archived: false } } });
     count = scouts.length;
   }
 
@@ -104,6 +104,7 @@ async function getScoutsInUnit(req: GetScoutsInUnitRequest, res: Response) {
     where: {
       Sector: {
         unitCaptainId: parseInt(unitCaptainId),
+        archived: false,
       },
     },
     orderBy: {

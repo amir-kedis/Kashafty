@@ -182,6 +182,7 @@ model Sector {
   baseName                                                  String                        @db.VarChar(255)
   suffixName                                                String                        @db.VarChar(255)
   unitCaptainId                                             Int?
+  archived                                                  Boolean                       @default(false)
   ActivitySectorParticipation                               ActivitySectorParticipation[]
   Aspect                                                    Aspect[]
   Captain_Captain_rSectorBaseName_rSectorSuffixNameToSector Captain[]                     @relation("Captain_rSectorBaseName_rSectorSuffixNameToSector")

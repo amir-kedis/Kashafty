@@ -27,7 +27,7 @@ async function getTotalScouts(req: Request, res: Response) {
   if (sector) whereClause.sector = sector;
   if (unit) whereClause.unit = unit;
 
-  const totalScouts = await prisma.scout.count({ where: whereClause });
+  const totalScouts = await prisma.scout.count({ where: { ...whereClause, Sector: { archived: false } } });
 
   return res.status(200).json({
     message: "تم استرجاع العدد الإجمالي للكشافة بنجاح.",
@@ -42,7 +42,7 @@ async function getTotalCaptains(req: Request, res: Response) {
   if (sector) whereClause.sector = sector;
   if (unit) whereClause.unit = unit;
 
-  const totalCaptains = await prisma.captain.count({ where: whereClause });
+  const totalCaptains = await prisma.captain.count({ where: { ...whereClause, NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } } });
 
   return res.status(200).json({
     message: "تم استرجاع العدد الإجمالي للقادة بنجاح.",
@@ -51,7 +51,7 @@ async function getTotalCaptains(req: Request, res: Response) {
 }
 
 async function getTotalSectors(req: Request, res: Response) {
-  const totalSectors = await prisma.sector.count();
+  const totalSectors = await prisma.sector.count({ where: { archived: false } });
 
   return res.status(200).json({
     message: "تم استرجاع العدد الإجمالي للقطاعات بنجاح.",
@@ -60,8 +60,8 @@ async function getTotalSectors(req: Request, res: Response) {
 }
 
 async function getScoutGenderDistribution(req: Request, res: Response) {
-  const maleCount = await prisma.scout.count({ where: { gender: "male" } });
-  const femaleCount = await prisma.scout.count({ where: { gender: "female" } });
+  const maleCount = await prisma.scout.count({ where: { gender: "male", Sector: { archived: false } } });
+  const femaleCount = await prisma.scout.count({ where: { gender: "female", Sector: { archived: false } } });
 
   const totalScouts = maleCount + femaleCount;
   const maleRatio = (maleCount / totalScouts) * 100;
@@ -75,8 +75,8 @@ async function getScoutGenderDistribution(req: Request, res: Response) {
 }
 
 async function getCaptainGenderDistribution(req: Request, res: Response) {
-  const maleCount = await prisma.captain.count({ where: { gender: "male" } });
-  const femaleCount = await prisma.captain.count({ where: { gender: "female" } });
+  const maleCount = await prisma.captain.count({ where: { gender: "male", NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } } });
+  const femaleCount = await prisma.captain.count({ where: { gender: "female", NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } } });
 
   const totalCaptains = maleCount + femaleCount;
   const maleRatio = (maleCount / totalCaptains) * 100;
@@ -91,6 +91,7 @@ async function getCaptainGenderDistribution(req: Request, res: Response) {
 
 async function getSectorCounts(req: Request, res: Response) {
   const sectors = await prisma.sector.findMany({
+    where: { archived: false },
     include: { _count: { select: { Scout: true } } },
   });
 

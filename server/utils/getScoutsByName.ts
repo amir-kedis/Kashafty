@@ -17,7 +17,8 @@ export default async function getScoutByName(name: string, filters: GetScoutByNa
     if (unitCaptainId) {
       const results = await prisma.sector.findMany({
         where: {
-          unitCaptainId: unitCaptainId
+          unitCaptainId: unitCaptainId,
+          archived: false
         }
       });
 
@@ -26,7 +27,8 @@ export default async function getScoutByName(name: string, filters: GetScoutByNa
     }
 
     const conditions: any[] = [
-      { name: { contains: name, mode: 'insensitive' } }
+      { name: { contains: name, mode: 'insensitive' } },
+      { Sector: { archived: false } }
     ];
 
     if (sectorBaseName && sectorSuffixName) {

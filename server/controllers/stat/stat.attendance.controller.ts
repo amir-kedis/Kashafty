@@ -181,7 +181,7 @@ async function getAttendanceStackLineChart(req: Request, res: Response) {
     throw new AppError(400, "Cannot get absence rate before the term starts", "لا يمكن الحصول على معدل الغياب قبل بدء الفصل الدراسي");
   }
 
-  const sectors = await prisma.sector.findMany();
+  const sectors = await prisma.sector.findMany({ where: { archived: false } });
 
   let sectorGraphs = await Promise.all(sectors.map(async (sector) => {
     let attendanceRates = [];
