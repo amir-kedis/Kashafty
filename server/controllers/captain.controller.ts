@@ -33,7 +33,7 @@ async function getAllCaptains(req: GetAllCaptainsRequest, res: Response) {
   const { type } = req.query;
 
   let result: Captain[] = await prisma.captain.findMany({
-    where: { NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } },
+    where: { archived: false, NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } },
     orderBy: [{ firstName: "asc" }, { middleName: "asc" }],
   });
 
@@ -221,8 +221,9 @@ async function getCaptainsStats(req: Request, res: Response) {
             unitCaptainId: req.captain.captainId,
             archived: false,
           },
+          archived: false,
         }
-      : { NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } };
+      : { archived: false, NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } };
 
   const captains = await prisma.captain.findMany({
     where: whereClause,

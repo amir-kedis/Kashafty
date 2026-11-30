@@ -199,6 +199,7 @@ async function getUnitAttendance(
       },
     };
   }
+  whereClause = { ...whereClause, archived: false, NOT: { Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector: { is: { archived: true } } } };
 
   const captains = await prisma.captain.findMany({
     where: whereClause,

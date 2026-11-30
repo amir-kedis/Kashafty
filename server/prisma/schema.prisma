@@ -73,6 +73,7 @@ model Captain {
   rSectorSuffixName                                        String?             @db.VarChar(255)
   gender                                                   Gender
   type                                                     CaptainType
+  archived                                                 Boolean             @default(false)
   ActivityGuidance                                         ActivityGuidance[]
   Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector Sector?             @relation("Captain_rSectorBaseName_rSectorSuffixNameToSector", fields: [rSectorBaseName, rSectorSuffixName], references: [baseName, suffixName], map: "captain_sector_FK")
   CaptainAttendance                                        CaptainAttendance[]
