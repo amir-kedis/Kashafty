@@ -36,6 +36,19 @@ interface GetScoutAttendanceRequest extends Request {
   };
 }
 
+// Full weekly grade per item (clothes, notebook, participation)
+const FULL_ITEM_GRADE = 10;
+
+function defaultWeeklyGrade(status: AttendanceStatus) {
+  const v =
+    status === "attended"
+      ? FULL_ITEM_GRADE
+      : status === "execused" || status === "termExecused"
+        ? FULL_ITEM_GRADE / 2
+        : 0;
+  return { clothes: v, notebook: v, participation: v };
+}
+
 async function upsertAttendance(req: UpsertAttendanceRequest, res: Response) {
   const { attendanceRecords } = req.body;
 
@@ -46,6 +59,14 @@ async function upsertAttendance(req: UpsertAttendanceRequest, res: Response) {
   let result = [];
 
   for (let i = 0; i < attendanceRecords.length; i++) {
+    const key = {
+      scoutId: parseInt(attendanceRecords[i].scoutId),
+      weekNumber: attendanceRecords[i].weekNumber,
+      termNumber: attendanceRecords[i].termNumber,
+    };
+    const previous = await prisma.scoutAttendance.findUnique({
+      where: { scoutId_weekNumber_termNumber: key },
+    });
     const attendanceRecord = await prisma.scoutAttendance.upsert({
       where: {
         scoutId_weekNumber_termNumber: {
@@ -67,6 +88,21 @@ async function upsertAttendance(req: UpsertAttendanceRequest, res: Response) {
       },
     });
     result.push(attendanceRecord);
+
+    // Auto weekly grade: full when attended, half when excused, 0 when absent.
+    // Set it when the week has no grade yet or the attendance status changed,
+    // so grades a captain edited by hand are kept.
+    const existingEval = await prisma.scoutWeeklyEval.findUnique({
+      where: { scoutId_weekNumber_termNumber: key },
+    });
+    if (!existingEval || previous?.attendanceStatus !== attendanceRecord.attendanceStatus) {
+      const grade = defaultWeeklyGrade(attendanceRecord.attendanceStatus);
+      await prisma.scoutWeeklyEval.upsert({
+        where: { scoutId_weekNumber_termNumber: key },
+        update: grade,
+        create: { ...key, ...grade },
+      });
+    }
   }
 
   res.status(200).json({

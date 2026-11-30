@@ -17,21 +17,18 @@ function Table({
 }: Props) {
   const handleCheckboxChange = (id, checkboxType) => {
     setAttendance((prevState) =>
-      prevState.map((type) =>
-        id === type.id
-          ? {
-              ...type,
-              attendanceStatus:
-                type?.attendanceStatus === checkboxType
-                  ? "absent"
-                  : checkboxType,
-              present:
-                checkboxType === "attended" ? !type.present : type.present,
-              excused:
-                checkboxType === "execused" ? !type.excused : type.excused,
-            }
-          : type
-      )
+      prevState.map((type) => {
+        if (id !== type.id) return type;
+        const attendanceStatus =
+          type?.attendanceStatus === checkboxType ? "absent" : checkboxType;
+        // Keep the two checkboxes in sync with the single status
+        return {
+          ...type,
+          attendanceStatus,
+          present: attendanceStatus === "attended",
+          excused: attendanceStatus === "execused",
+        };
+      })
     );
   };
 
