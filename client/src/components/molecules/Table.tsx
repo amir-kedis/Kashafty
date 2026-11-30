@@ -1,4 +1,5 @@
 import { AttendanceTable } from "./AttendanceTable";
+import Button from "../common/Button";
 
 type Props = {
   attendance: any;
@@ -32,8 +33,40 @@ function Table({
     );
   };
 
+  // Set every row to one status (mark all present, or clear back to absent)
+  const setAll = (status: "attended" | "absent") => {
+    setAttendance((prevState) =>
+      prevState.map((type) => ({
+        ...type,
+        attendanceStatus: status,
+        present: status === "attended",
+        excused: false,
+      }))
+    );
+  };
+
+  const hasRows = !isLoading && !isError && attendance?.length > 0;
+
   return (
     <div>
+      {hasRows && (
+        <div style={{ display: "flex", gap: "0.75rem", marginBottom: "1rem", flexWrap: "wrap" }}>
+          <Button
+            type="button"
+            className="Button--success-light"
+            onClick={() => setAll("attended")}
+          >
+            ✅ الكل حاضر
+          </Button>
+          <Button
+            type="button"
+            className="Button--dark"
+            onClick={() => setAll("absent")}
+          >
+            مسح الكل
+          </Button>
+        </div>
+      )}
       {!isLoading && !isError && (
         <AttendanceTable
           attendanceType={attendanceType}

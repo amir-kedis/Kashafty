@@ -41,19 +41,13 @@ export const useScoutAttendance = (
   useEffect(() => {
     if (isSuccess && !isLoading && !isFetching && scouts) {
       scouts = scouts?.body;
-      // A week that hasn't been recorded yet starts with everyone present;
-      // the captain only unticks who was absent.
-      const formattedScouts = scouts.map((scout) => {
-        const status = scout?.attendanceStatus ?? "attended";
-        return {
-          ...scout,
-          attendanceStatus: status,
-          present: status === "attended",
-          excused: status === "execused",
-          id: scout.scoutId,
-          name: scout.name,
-        };
-      });
+      const formattedScouts = scouts.map((scout) => ({
+        ...scout,
+        present: scout?.attendanceStatus === "attended",
+        excused: scout?.attendanceStatus === "execused",
+        id: scout.scoutId,
+        name: scout.name,
+      }));
       setAttendance(formattedScouts);
     }
   }, [isSuccess, isLoading, isFetching, chosenWeek, scouts]);
