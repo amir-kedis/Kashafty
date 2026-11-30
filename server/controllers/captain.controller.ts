@@ -102,6 +102,9 @@ async function getCaptain(req: GetCaptainRequest, res: Response): Promise<any> {
     where: {
       captainId: parseInt(captainId),
     },
+    include: {
+      SectorHistory: { orderBy: [{ termNumber: "desc" }, { id: "desc" }] },
+    },
   });
 
   if (!result) {

@@ -292,24 +292,14 @@ const AbsenceRateTable = ({ data, isLoading, type }: AbsenceRateTableProps) => {
   );
 };
 
-const MEDIA_COMMITTEE_NAMES = new Set([
-  "يوسف كارم",
-  "كاني سمير",
-  "مريم تاڤيد",
-  "امال سيليني",
-]);
 
 // Helper function to get role text in Arabic
 function getCaptainRoleText(captain: {
   type: string;
-  firstName?: string;
-  middleName?: string;
+  committee?: string | null;
 }): string {
-  const shortName = `${captain.firstName || ""} ${
-    captain.middleName || ""
-  }`.trim();
-  if (MEDIA_COMMITTEE_NAMES.has(shortName)) {
-    return "لجنة الميديا";
+  if (captain.committee) {
+    return captain.committee;
   }
 
   switch (captain.type) {

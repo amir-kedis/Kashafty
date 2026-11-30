@@ -109,21 +109,9 @@ const CaptainPage = () => {
     return "يحتاج افتقاد";
   };
 
-  const MEDIA_COMMITTEE_NAMES = new Set([
-    "يوسف كارم",
-    "كاني سمير",
-    "مريم تاڤيد",
-    "امال سيليني",
-  ]);
-
-  const getRoleText = (c: {
-    type: string;
-    firstName?: string;
-    middleName?: string;
-  }) => {
-    const shortName = `${c.firstName || ""} ${c.middleName || ""}`.trim();
-    if (MEDIA_COMMITTEE_NAMES.has(shortName)) {
-      return "لجنة الميديا";
+  const getRoleText = (c: { type: string; committee?: string | null }) => {
+    if (c.committee) {
+      return c.committee;
     }
     switch (c.type) {
       case "general":
@@ -206,6 +194,28 @@ const CaptainPage = () => {
                   : "القيادة / عام"}
               </span>
             </div>
+            {captain.SectorHistory && captain.SectorHistory.length > 0 && (
+              <div className="info-row">
+                <span className="label">خدم قبل كده في:</span>
+                <span className="value">
+                  {captain.SectorHistory.map(
+                    (h: {
+                      id: number;
+                      sectorBaseName: string;
+                      sectorSuffixName: string;
+                      termName?: string | null;
+                      role?: string | null;
+                    }) => (
+                      <div key={h.id}>
+                        {`${h.sectorBaseName} ${h.sectorSuffixName || ""}`.trim()}
+                        {h.role ? ` - ${h.role}` : ""}
+                        {h.termName ? ` (${h.termName})` : ""}
+                      </div>
+                    ),
+                  )}
+                </span>
+              </div>
+            )}
             <div className="info-row">
               <span className="label">رقم الهاتف:</span>
               <span className="value">{captain.phoneNumber || "غير متوفر"}</span>
