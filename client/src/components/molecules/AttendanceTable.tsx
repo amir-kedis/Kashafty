@@ -42,7 +42,6 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                     "attended"
                   )
                 }
-                disabled={type?.attendanceStatus === AttendanceStatus.execused}
               />
             </td>
             <td className="check-col">
@@ -57,7 +56,6 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                     AttendanceStatus.execused
                   )
                 }
-                disabled={type?.attendanceStatus === AttendanceStatus.attended}
               />
             </td>
           </tr>
