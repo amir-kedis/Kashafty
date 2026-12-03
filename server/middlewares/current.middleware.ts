@@ -48,14 +48,21 @@ async function _getCurrentWeekMiddleware_(
     },
   });
 
-  const currentWeek = await prisma.week.findFirst({
-    where: {
-      termNumber: currentTerm?.termNumber,
-    },
-    orderBy: {
-      weekNumber: "desc",
-    },
-  });
+  // Current week = the last week that has already started. The weeks table can
+  // hold the whole term ahead of time, so the highest week number isn't "now".
+  const currentWeek =
+    (await prisma.week.findFirst({
+      where: {
+        termNumber: currentTerm?.termNumber,
+        startDate: { lte: new Date() },
+      },
+      orderBy: { weekNumber: "desc" },
+    })) ??
+    // Term hasn't started yet: use its first week
+    (await prisma.week.findFirst({
+      where: { termNumber: currentTerm?.termNumber },
+      orderBy: { weekNumber: "asc" },
+    }));
 
   if (!currentWeek) {
     req.currentWeek = {

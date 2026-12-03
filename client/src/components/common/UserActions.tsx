@@ -112,24 +112,10 @@ export default function UserActions() {
           الانضباط
         </NewFeatureButton>
         <Button
-          disabled
-          linkTo={ActionRoutes["Reports and Councils"]}
-          className="Button--medium Button--regular"
-        >
-          التقارير والمجالس
-        </Button>
-        <Button
           linkTo={ActionRoutes["Activities"]}
           className="Button--medium Button--regular"
         >
           الأنشطة
-        </Button>
-        <Button
-          disabled
-          linkTo={ActionRoutes["Sessions"]}
-          className="Button--medium Button--regular"
-        >
-          المواضيع
         </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Delete Scout"]}
@@ -229,24 +215,10 @@ export default function UserActions() {
           الانضباط
         </NewFeatureButton>
         <Button
-          disabled
-          linkTo={ActionRoutes["Reports and Councils"]}
-          className="Button--medium Button--regular"
-        >
-          التقارير والمجالس
-        </Button>
-        <Button
           linkTo={ActionRoutes["Activities"]}
           className="Button--medium Button--regular"
         >
           الأنشطة
-        </Button>
-        <Button
-          disabled
-          linkTo={ActionRoutes["Sessions"]}
-          className="Button--medium Button--regular"
-        >
-          المواضيع
         </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Sectors"]}
@@ -304,24 +276,10 @@ export default function UserActions() {
           الانضباط
         </NewFeatureButton>
         <Button
-          disabled
-          linkTo={ActionRoutes["Reports and Councils"]}
-          className="Button--medium Button--regular"
-        >
-          التقارير والمجالس
-        </Button>
-        <Button
           linkTo={ActionRoutes["Activities"]}
           className="Button--medium Button--regular"
         >
           الأنشطة
-        </Button>
-        <Button
-          disabled
-          linkTo={ActionRoutes["Sessions"]}
-          className="Button--medium Button--regular"
-        >
-          المواضيع
         </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Scores"]}
