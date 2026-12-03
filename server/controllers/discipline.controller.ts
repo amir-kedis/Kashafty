@@ -102,10 +102,12 @@ async function addDiscipline(req: Request, res: Response) {
     let weeksMarked = 0;
     if (type === "termExcuse") {
       // Mark this week and every remaining week of the term as a term excuse
+      // Weeks that already started keep any attendance already recorded
+      const now = new Date();
       for (const w of weeks.filter((w) => w.weekNumber >= currentWeek)) {
         await tx.scoutAttendance.upsert({
           where: { scoutId_weekNumber_termNumber: { scoutId, weekNumber: w.weekNumber, termNumber: term.termNumber } },
-          update: { attendanceStatus: "termExecused" },
+          update: w.startDate <= now ? {} : { attendanceStatus: "termExecused" },
           create: { scoutId, weekNumber: w.weekNumber, termNumber: term.termNumber, attendanceStatus: "termExecused" },
         });
         weeksMarked++;

@@ -112,11 +112,19 @@ async function getScoresOverview(req: Request, res: Response) {
     }),
   ]);
 
+  // Only weeks that have started and weren't cancelled (e.g. exam weeks) count
+  // towards totals; a term excuse fills future weeks ahead of time.
+  const now = new Date();
+  const countedWeeks = new Set(
+    weeks.filter((w) => !w.cancelled && w.startDate <= now).map((w) => w.weekNumber),
+  );
+
   const attMap = new Map<string, string>();
   const attCounts = new Map<number, { att: number; exc: number; pts: number }>();
 
   for (const a of attendances) {
     attMap.set(`${a.scoutId}_${a.weekNumber}`, a.attendanceStatus);
+    if (!countedWeeks.has(a.weekNumber)) continue;
     const cur = attCounts.get(a.scoutId) || { att: 0, exc: 0, pts: 0 };
     if (a.attendanceStatus === "attended") cur.att++;
     if (
@@ -141,6 +149,7 @@ async function getScoresOverview(req: Request, res: Response) {
       notebook: e.notebook,
       participation: e.participation,
     });
+    if (!countedWeeks.has(e.weekNumber)) continue;
     const pts = e.clothes + e.notebook + e.participation;
     evalPts.set(e.scoutId, (evalPts.get(e.scoutId) || 0) + pts);
   }
@@ -160,7 +169,7 @@ async function getScoresOverview(req: Request, res: Response) {
     }
   }
 
-  const maxPossibleScore = weeks.length * 100 + totalMassPoints;
+  const maxPossibleScore = countedWeeks.size * 100 + totalMassPoints;
 
   const formattedScouts = scouts.map((s) => {
     const ac = attCounts.get(s.scoutId) || { att: 0, exc: 0, pts: 0 };

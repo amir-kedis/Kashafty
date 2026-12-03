@@ -49,11 +49,13 @@ export const termApi = apiSlice.injectEndpoints({
       invalidatesTags: ["Terms", "Weeks"],
     }),
     CancelWeek: builder.mutation({
-      query: () => ({
+      // { weekNumber?, cancelled? } — defaults to cancelling the current week
+      query: (body: { weekNumber?: number; cancelled?: boolean } = {}) => ({
         url: `${TERM_URL}/week`,
         method: "PATCH",
+        body,
       }),
-      invalidatesTags: ["Weeks"],
+      invalidatesTags: ["Weeks", "Scores", "Absence", "Attendance"],
     }),
   }),
 });

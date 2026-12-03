@@ -152,6 +152,7 @@ async function getAllWeeks(req: any, res: Response){
     where: {
       termNumber: req.currentTerm.termNumber,
     },
+    orderBy: { weekNumber: "asc" },
   });
 
   res.status(200).json({
@@ -165,30 +166,28 @@ async function getAllWeeks(req: any, res: Response){
 // @route   PATCH /api/term/week
 // @access  Private
 
+// Cancel a week (e.g. exams) or restore it. Body: { weekNumber?, cancelled? }
+// Defaults to cancelling the current week.
 async function cancelWeek(req: any, res: Response){
-
-  if (req.currentWeek.weekNumber === 0) {
+  const termNumber = parseInt(req.currentWeek?.termNumber);
+  if (!termNumber) {
     throw new AppError(400, "There is no weeks or terms in the system to be cancelled", "لا توجد أسابيع أو فصول في النظام للإلغاء");
   }
+  const weekNumber = req.body?.weekNumber ? parseInt(req.body.weekNumber) : parseInt(req.currentWeek.weekNumber);
+  const cancelled = req.body?.cancelled === undefined ? true : Boolean(req.body.cancelled);
 
-  const termNumber = parseInt(req.currentWeek.termNumber);
-  const weekNumber = parseInt(req.currentWeek.weekNumber);
+  const week = await prisma.week.findUnique({ where: { weekNumber_termNumber: { termNumber, weekNumber } } });
+  if (!week) {
+    throw new AppError(404, "Week not found", "الأسبوع غير موجود");
+  }
 
-  // TODO: needs testing
   const updatedWeek = await prisma.week.update({
-    where: {
-      weekNumber_termNumber: {
-        termNumber,
-        weekNumber,
-      },
-    },
-    data: {
-      cancelled: true,
-    },
+    where: { weekNumber_termNumber: { termNumber, weekNumber } },
+    data: { cancelled },
   });
 
   res.status(200).json({
-    message: "Week cancelled successfully",
+    message: cancelled ? "Week cancelled successfully" : "Week restored successfully",
     body: updatedWeek,
   });
 }
