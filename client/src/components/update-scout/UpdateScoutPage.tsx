@@ -10,6 +10,15 @@ import {
 import Button from "../common/Button";
 import { toast } from "react-toastify";
 import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
+
+// Sector names can contain spaces (e.g. "اعداد قادة", "غزلان بنات"), so the
+// select value keeps baseName and suffixName apart with a separator.
+const SECTOR_SEP = "|||";
+const sectorKey = (base: string, suffix: string) => `${base}${SECTOR_SEP}${suffix ?? ""}`;
+const splitSectorKey = (key: string): [string, string] => {
+  const [base = "", suffix = ""] = (key || "").split(SECTOR_SEP);
+  return [base, suffix];
+};
 import RadioButtonGroup from "../atoms/inputs/RadioButtonGroup";
 
 const UpdateScoutPage = () => {
@@ -43,12 +52,7 @@ const UpdateScoutPage = () => {
     setPhoneNumber(chosenScout[0].phoneNumber);
     setBirthCertificate(chosenScout[0].birthCertificate);
     setPhoto(chosenScout[0].photo);
-    console.log(
-      chosenScout[0].sectorBaseName + " " + chosenScout[0].sectorSuffixName,
-    );
-    setNewSector(
-      chosenScout[0].sectorBaseName + " " + chosenScout[0].sectorSuffixName,
-    );
+    setNewSector(sectorKey(chosenScout[0].sectorBaseName, chosenScout[0].sectorSuffixName));
     const enrollDate = chosenScout[0].enrollDate ? chosenScout[0].enrollDate.split('T')[0] : "";
     setEnrollDate(enrollDate);
   };
@@ -64,9 +68,10 @@ const UpdateScoutPage = () => {
   } = useGetSectorsQuery({});
 
   //getting scouts in the chosen sector
+  const [queryBase, querySuffix] = splitSectorKey(currentChosenSector);
   let sectorToQuery = {
-    sectorBaseName: currentChosenSector.split(" ")[0],
-    sectorSuffixName: currentChosenSector.split(" ")[1],
+    sectorBaseName: queryBase,
+    sectorSuffixName: querySuffix,
   };
 
   const {
@@ -108,8 +113,8 @@ const UpdateScoutPage = () => {
       scoutId: Number(chosenScout),
       name: name,
       gender: gender === "ذكر" ? "male" : "female",
-      sectorBaseName: newSector.split(" ")[0],
-      sectorSuffixName: newSector.split(" ")[1] || "",
+      sectorBaseName: splitSectorKey(newSector)[0],
+      sectorSuffixName: splitSectorKey(newSector)[1],
       phoneNumber: phoneNumber,
       address: address,
       photo: null,
@@ -145,10 +150,11 @@ const UpdateScoutPage = () => {
                   return {
                     ...sector,
                     sectorAllName: sector.baseName + " " + sector.suffixName,
+                    sectorKey: sectorKey(sector.baseName, sector.suffixName),
                   };
                 })}
                 displayMember={"sectorAllName"}
-                valueMember={"sectorAllName"}
+                valueMember={"sectorKey"}
                 selectedValue={currentChosenSector}
                 required={true}
                 onChange={(e) => setCurrentChosenSector(e.target.value)}
@@ -209,10 +215,11 @@ const UpdateScoutPage = () => {
                     return {
                       ...sector,
                       sectorAllName: sector.baseName + " " + sector.suffixName,
+                      sectorKey: sectorKey(sector.baseName, sector.suffixName),
                     };
                   })}
                   displayMember={"sectorAllName"}
-                  valueMember={"sectorAllName"}
+                  valueMember={"sectorKey"}
                   selectedValue={newSector}
                   required={true}
                   onChange={(e) => setNewSector(e.target.value)}

@@ -38,10 +38,11 @@ export default function SendNotificationPage() {
         type: "other",
         title,
         message,
+        // value is "base|||suffix" because sector names can contain spaces
         sectorBaseName:
-          toWhom === "إرسال إلى قطاع" ? receiver.split(" ")[0] : "",
+          toWhom === "إرسال إلى قطاع" ? receiver.split("|||")[0] : "",
         sectorSuffixName:
-          toWhom === "إرسال إلى قطاع" ? receiver.split(" ")[1] : "",
+          toWhom === "إرسال إلى قطاع" ? receiver.split("|||")[1] ?? "" : "",
       }).unwrap();
       toast.success(response.message);
     } catch (err) {
@@ -94,10 +95,11 @@ export default function SendNotificationPage() {
               return {
                 ...sector,
                 sectorName: sector.baseName + " " + sector.suffixName,
+                sectorKey: `${sector.baseName}|||${sector.suffixName}`,
               };
             })}
             displayMember={"sectorName"}
-            valueMember={"sectorName"}
+            valueMember={"sectorKey"}
             selectedValue={receiver}
             required={toWhom === "إرسال إلى قطاع"}
             onChange={(e) => setReceiver(e.target.value)}
