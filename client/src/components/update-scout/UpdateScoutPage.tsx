@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import TextInput, { RadioInput } from "../common/Inputs";
 import CustomSelect from "../common/CustomSelect";
 import "../../assets/styles/components/InsertScoutPage.scss";
@@ -10,6 +11,8 @@ import {
 import Button from "../common/Button";
 import { toast } from "react-toastify";
 import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
+import RadioButtonGroup from "../atoms/inputs/RadioButtonGroup";
+
 
 // Sector names can contain spaces (e.g. "اعداد قادة", "غزلان بنات"), so the
 // select value keeps baseName and suffixName apart with a separator.
@@ -19,9 +22,10 @@ const splitSectorKey = (key: string): [string, string] => {
   const [base = "", suffix = ""] = (key || "").split(SECTOR_SEP);
   return [base, suffix];
 };
-import RadioButtonGroup from "../atoms/inputs/RadioButtonGroup";
 
 const UpdateScoutPage = () => {
+  const userInfo: any = useAuthUser();
+  const isRegularCaptain = userInfo?.type === "regular";
   const [name, setName] = useState("");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -68,6 +72,12 @@ const UpdateScoutPage = () => {
   } = useGetSectorsQuery({});
 
   //getting scouts in the chosen sector
+  useEffect(() => {
+    if (isRegularCaptain && userInfo?.rSectorBaseName && !currentChosenSector) {
+      setCurrentChosenSector(sectorKey(userInfo.rSectorBaseName, userInfo.rSectorSuffixName ?? ""));
+    }
+  }, [isRegularCaptain, userInfo?.rSectorBaseName, userInfo?.rSectorSuffixName]);
+
   const [queryBase, querySuffix] = splitSectorKey(currentChosenSector);
   let sectorToQuery = {
     sectorBaseName: queryBase,
@@ -81,14 +91,18 @@ const UpdateScoutPage = () => {
   } = useGetScoutsInSectorQuery(sectorToQuery);
 
   if (sectorData && !isFetchingSector) {
-    sectors = sectorData.body;
+    sectors = isRegularCaptain && userInfo?.rSectorBaseName
+      ? [{ baseName: userInfo.rSectorBaseName, suffixName: userInfo.rSectorSuffixName ?? "" }]
+      : sectorData.body;
     if (sectors.length === 0) {
       sectors = [{ baseName: "لا يوجد قطاع", suffixName: "" }];
     }
   }
 
+  let missingBirthDates = 0;
   if (!isFetchingScouts && scoutsData) {
     scouts = scoutsData?.body;
+    missingBirthDates = scouts.filter((s) => !s.birthDate).length;
     if (scouts.length === 0) {
       scouts = [
         {
@@ -160,17 +174,26 @@ const UpdateScoutPage = () => {
                 onChange={(e) => setCurrentChosenSector(e.target.value)}
               />
             </div>
+            {missingBirthDates > 0 && (
+              <p style={{ color: "#f59e0b", margin: "0.5rem 0" }}>
+                ⚠️ {missingBirthDates} كشاف في القطاع ده ناقصهم تاريخ الميلاد (متعلّم عليهم في القايمة). اختار كل واحد وكمّل التاريخ واحفظ.
+              </p>
+            )}
             <div className="horizontally-aligned">
               <CustomSelect
                 name="scouts"
                 label={"اختر الكشاف"}
-                data={scouts.map((scout) => {
-                  return {
-                    ...scout,
-                    scoutAllName:
-                      scout.name
-                  };
-                })}
+                data={[...scouts]
+                  .sort((a, b) => Number(!!a.birthDate) - Number(!!b.birthDate))
+                  .map((scout) => {
+                    const missingBirthDate = scout.scoutId && !scout.birthDate;
+                    return {
+                      ...scout,
+                      scoutAllName: missingBirthDate
+                        ? `⚠️ ${scout.name} — ناقص تاريخ الميلاد`
+                        : scout.name,
+                    };
+                  })}
                 displayMember={"scoutAllName"}
                 valueMember={"scoutId"}
                 selectedValue={chosenScout}
@@ -287,6 +310,9 @@ const UpdateScoutPage = () => {
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                 />
+                {chosenScout && !birthDate && (
+                  <small style={{ color: "#f59e0b" }}>⚠️ الكشاف ده ناقصه تاريخ الميلاد</small>
+                )}
               </div>
               <div className="form-card">
                 <TextInput
