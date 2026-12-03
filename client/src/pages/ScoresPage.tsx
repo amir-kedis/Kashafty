@@ -267,6 +267,18 @@ export default function ScoresPage() {
     return list.filter((s) => s.name.includes(search.trim()));
   }, [data?.scouts, search]);
 
+  // Rank by points over the whole sector (ties share a rank), so searching
+  // shows each scout's real position, not their position in the results.
+  const rankById = useMemo(() => {
+    const ranks = new Map<number, number>();
+    const all = [...(data?.scouts || [])].sort((a, b) => b.totalScore - a.totalScore);
+    all.forEach((s, i) => {
+      const prev = all[i - 1];
+      ranks.set(s.scoutId, prev && prev.totalScore === s.totalScore ? ranks.get(prev.scoutId)! : i + 1);
+    });
+    return ranks;
+  }, [data?.scouts]);
+
   const sortedSummaryScouts = useMemo(() => {
     return [...filteredScouts].sort((a, b) => b.totalScore - a.totalScore);
   }, [filteredScouts]);
@@ -614,9 +626,9 @@ export default function ScoresPage() {
               </tr>
             </thead>
             <tbody>
-              {sortedSummaryScouts.map((s, idx) => (
+              {sortedSummaryScouts.map((s) => (
                 <tr key={s.scoutId}>
-                  <td>{idx + 1}</td>
+                  <td>{rankById.get(s.scoutId)}</td>
                   <td>{s.name}</td>
                   <td>{s.attendedCount}</td>
                   <td>{s.excusedCount}</td>
