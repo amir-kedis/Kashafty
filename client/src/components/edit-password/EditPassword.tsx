@@ -14,18 +14,14 @@ export default function EditPassword() {
 
   const submitHandler = async (e: FormEvent) => {
     e.preventDefault();
-    console.log({ oldPassword, newPassword });
-
     try {
-      const res = await changePassword({ oldPassword, newPassword }).unwrap();
-      if (res.status === 400 || res.status === 500)
-        toast.error("حدث خطأ أثناء تغيير كلمة السر");
+      await changePassword({ oldPassword, newPassword }).unwrap();
       toast.success("تم تغيير كلمة السر بنجاح");
-    } catch (err) {
-      toast.error("حدث خطأ أثناء تغيير كلمة السر");
-      toast.error(err?.data?.arabicMessage);
-      console.log(err?.data?.message)
-      console.info(err);
+      setOldPassword("");
+      setNewPassword("");
+    } catch (err: any) {
+      // One clear message with the reason (e.g. wrong old password)
+      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء تغيير كلمة السر");
     }
   };
 

@@ -10,6 +10,7 @@ import {
 import cookieParser from "cookie-parser";
 import cronRouter from "./routes/cron.route";
 import JWTPassportConfig from "./config/passport";
+import stripPasswordMiddleware from "./middlewares/stripPassword.middleware";
 
 const app: Application = express();
 const PORT: Number = process.env.PORT ? parseInt(process.env.PORT) : 5000;
@@ -51,6 +52,8 @@ const corsOptions = {
 
 passport.use(JWTPassportConfig);
 app.use(passport.initialize({ userProperty: "captain" }));
+// Remove password hashes from every JSON response
+app.use(stripPasswordMiddleware);
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
