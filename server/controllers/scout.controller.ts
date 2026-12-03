@@ -225,12 +225,27 @@ async function insertScout(req: InsertScoutRequest, res: Response) {
     }
   }
 
+  // Don't add the same scout twice in one sector
+  const normName = (n: string) =>
+    String(n || "").trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ");
+  const sameSector = await prisma.scout.findMany({
+    where: { sectorBaseName, sectorSuffixName: sectorSuffixName ?? "" },
+    select: { name: true },
+  });
+  if (sameSector.some((s) => normName(s.name) === normName(name))) {
+    throw new AppError(
+      409,
+      "A scout with this name already exists in this sector",
+      "يوجد كشاف بنفس الاسم في هذا القطاع بالفعل",
+    );
+  }
+
   const enrollDateParsed = enrollDate ? new Date(enrollDate) : undefined;
   const birthDateParsed = birthDate ? new Date(birthDate) : undefined;
 
   const scout = await prisma.scout.create({
     data: {
-      name,
+      name: String(name).trim(),
       address,
       phoneNumber,
       gender: gender === "male" ? Gender.male : Gender.female,

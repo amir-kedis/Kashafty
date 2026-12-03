@@ -87,7 +87,7 @@ const InsertScoutPage: React.FC = () => {
       : chosenSector.split(SECTOR_KEY_SEP);
 
     const newScout = {
-      name: name,
+      name: name.trim(),
       gender: gender === "ذكر" ? "male" : "female",
       sectorBaseName,
       sectorSuffixName,
@@ -105,6 +105,13 @@ const InsertScoutPage: React.FC = () => {
       if (res.status === 400 || res.status === 500)
         throw new Error("Something went wrong while inserting the scout");
       toast.success("تم إنشاء الكشاف بنجاح");
+      // Clear the form for the next scout (keep the chosen sector)
+      setName("");
+      setGender("");
+      setPhoneNumber("");
+      setAddress("");
+      setBirthDate("");
+      setEnrollDate("");
     } catch (err) {
       toast.error("حدث خطأ أثناء إنشاء الكشاف");
       toast.error(err?.data?.arabicMessage);
@@ -130,11 +137,11 @@ const InsertScoutPage: React.FC = () => {
                   setName(e.target.value);
                   e.target.setCustomValidity("");
                 }}
-                pattern="^[\u0621-\u064AazAZ\s]+$"
+                pattern="^[\u0600-\u06FFa-zA-Z\s]+$"
                 onInvalid={(e: FormEvent) => {
                   const inputEl = e.target as HTMLInputElement;
                   inputEl.setCustomValidity(
-                    "الرجاء إدخال الاسم الأول فقط (باللغة العربية أو الإنجليزية)",
+                    "الاسم يكون حروف عربية أو إنجليزية فقط",
                   );
                 }}
                 required={true}
@@ -190,7 +197,6 @@ const InsertScoutPage: React.FC = () => {
                   setAddress(e.target.value);
                   e.target.setCustomValidity("");
                 }}
-                pattern="^[\u0621-\u064Aa-zA-Z0-9\s,.-/]+$"
                 onInvalid={(e) => {
                   const inputEl = e.target as HTMLInputElement;
                   inputEl.setCustomValidity(
@@ -210,11 +216,11 @@ const InsertScoutPage: React.FC = () => {
                   setPhoneNumber(e.target.value);
                   e.target.setCustomValidity("");
                 }}
-                pattern="^[\d\s()+-]+$"
+                pattern="^[0-9\u0660-\u0669\s\(\)\+\-]+$"
                 onInvalid={(e) => {
                   const inputEl = e.target as HTMLInputElement;
                   inputEl.setCustomValidity(
-                    "الرجاء إدخال رقم الهاتف فقط (باللغة العربية أو الإنجليزية)",
+                    "رقم الهاتف يكون أرقام فقط",
                   );
                 }}
               />

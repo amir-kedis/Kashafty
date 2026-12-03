@@ -196,11 +196,11 @@ const UpdateScoutPage = () => {
                     setName(e.target.value);
                     e.target.setCustomValidity("");
                   }}
-                  pattern="^[\u0621-\u064AazAZ\s]+$"
+                  pattern="^[\u0600-\u06FFa-zA-Z\s]+$"
                   onInvalid={(e: FormEvent) => {
                     const inputEl = e.target as HTMLInputElement;
                     inputEl.setCustomValidity(
-                      "الرجاء إدخال الاسم الأول فقط (باللغة العربية أو الإنجليزية)"
+                      "الاسم يكون حروف عربية أو إنجليزية فقط"
                     );
                   }}
                   required={true}
@@ -250,7 +250,6 @@ const UpdateScoutPage = () => {
                   setAddress(e.target.value);
                   e.target.setCustomValidity("");
                 }}
-                pattern="^[\u0621-\u064Aa-zA-Z0-9\s,.-/]+$"
                 onInvalid={(e) => {
                   const inputEl = e.target as HTMLInputElement;
                   inputEl.setCustomValidity(
@@ -270,11 +269,11 @@ const UpdateScoutPage = () => {
                   setPhoneNumber(e.target.value);
                   e.target.setCustomValidity("");
                 }}
-                pattern="^[\d\s()+-]+$"
+                pattern="^[0-9\u0660-\u0669\s\(\)\+\-]+$"
                 onInvalid={(e) => {
                   const inputEl = e.target as HTMLInputElement;
                   inputEl.setCustomValidity(
-                    "الرجاء إدخال رقم الهاتف فقط (باللغة العربية أو الإنجليزية)"
+                    "رقم الهاتف يكون أرقام فقط"
                   );
                 }}
               />
