@@ -36,8 +36,8 @@ export default function InsertSector() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newSector = {
-      baseName: sectorBaseName,
-      suffixName: sectorSuffixName,
+      baseName: sectorBaseName.trim().replace(/\s+/g, " "),
+      suffixName: sectorSuffixName.trim().replace(/\s+/g, " "),
       unitCaptainId: unitSectorLeader,
     };
     console.log(newSector);
@@ -70,7 +70,7 @@ export default function InsertSector() {
               setSectorBaseName(e.target.value);
               e.target.setCustomValidity("");
             }}
-            pattern="^[\u0621-\u064Aa-zA-Z]+$"
+            pattern="^\s*[\u0600-\u06FFa-zA-Z]+(?:\s+[\u0600-\u06FFa-zA-Z]+)*\s*$"
             onInvalid={(e) => {
               const inputE = e.target as HTMLInputElement;
               inputE.setCustomValidity(
@@ -89,14 +89,13 @@ export default function InsertSector() {
               setSectorSuffixName(e.target.value);
               e.target.setCustomValidity("");
             }}
-            pattern="^[\u0621-\u064Aa-zA-Z]+$"
+            pattern="^\s*[\u0600-\u06FFa-zA-Z0-9]+(?:\s+[\u0600-\u06FFa-zA-Z0-9]+)*\s*$"
             onInvalid={(e) =>
               (e.target as HTMLInputElement).setCustomValidity(
                 "الرجاء إدخال رقم القطاع بطريقة صحيحة"
               )
             }
-            placeholder="مثل: أ, ب, ج"
-            required
+            placeholder="مثل: أ, ب, ج (سيبه فاضي لو القطاع مالوش رقم)"
           />
           <CustomSelect
             data={unitCaptains.map((captain) => ({

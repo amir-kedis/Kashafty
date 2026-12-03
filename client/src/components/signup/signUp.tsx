@@ -96,7 +96,7 @@ export default function SignUp() {
                 setFirstName(e.target.value);
                 e.target.setCustomValidity("");
               }}
-              pattern="^\s*[\u0621-\u064Aa-zA-Z]+(?:\s+[\u0621-\u064Aa-zA-Z]+)*\s*$"
+              pattern="^\s*[\u0600-\u06FFa-zA-Z]+(?:\s+[\u0600-\u06FFa-zA-Z]+)*\s*$"
               onInvalid={(e) =>
                 (e.target as HTMLInputElement).setCustomValidity(
                   "الرجاء إدخال الاسم الأول فقط (باللغة العربية أو الإنجليزية)",
@@ -114,7 +114,7 @@ export default function SignUp() {
                 setMiddleName(e.target.value);
                 e.target.setCustomValidity("");
               }}
-              pattern="^\s*[\u0621-\u064Aa-zA-Z]+(?:\s+[\u0621-\u064Aa-zA-Z]+)*\s*$"
+              pattern="^\s*[\u0600-\u06FFa-zA-Z]+(?:\s+[\u0600-\u06FFa-zA-Z]+)*\s*$"
               onInvalid={(e) =>
                 (e.target as HTMLInputElement).setCustomValidity(
                   "الرجاء إدخال الاسم الأوسط فقط (باللغة العربية أو الإنجليزية)",
@@ -132,7 +132,7 @@ export default function SignUp() {
                 setLastName(e.target.value);
                 e.target.setCustomValidity("");
               }}
-              pattern="^\s*[\u0621-\u064Aa-zA-Z]+(?:\s+[\u0621-\u064Aa-zA-Z]+)*\s*$"
+              pattern="^\s*[\u0600-\u06FFa-zA-Z]+(?:\s+[\u0600-\u06FFa-zA-Z]+)*\s*$"
               onInvalid={(e) =>
                 (e.target as HTMLInputElement).setCustomValidity(
                   "الرجاء إدخال الاسم الأخير فقط (باللغة العربية أو الإنجليزية)",
