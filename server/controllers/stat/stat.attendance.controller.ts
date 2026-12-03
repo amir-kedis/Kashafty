@@ -31,7 +31,8 @@ async function getAttendanceRate(req: Request, res: Response) {
 
   let requestType: "all" | "sector" | "unit";
 
-  if (sectorBaseName && sectorSuffixName) requestType = "sector";
+  // suffix can be "" (e.g. متقدم), so only check it was sent
+  if (sectorBaseName && sectorSuffixName !== undefined) requestType = "sector";
   else if (unitCaptainId) requestType = "unit";
   else requestType = "all";
 
@@ -116,7 +117,7 @@ async function getAttendanceLineChart(req: Request, res: Response) {
 
   let filters = {};
 
-  if (sectorBaseName && sectorSuffixName)
+  if (sectorBaseName && sectorSuffixName !== undefined)
     filters = {
       Scout: {
         sectorBaseName: sectorBaseName as string,

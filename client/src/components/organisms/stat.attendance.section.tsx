@@ -7,13 +7,15 @@ import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 type AttendanceStatSectionProps = {};
 
 const AttendanceStatSection: React.FC = ({}: AttendanceStatSectionProps) => {
-  const userInfo = useAuthUser();
+  const userInfo: any = useAuthUser();
+  // Group-wide numbers are only for general captains; others see their sector/unit
+  const isGeneral = userInfo.type === "general";
 
   return (
     <div>
       <h4>الغياب</h4>
       <div className="info-section" style={{ gridTemplateRows: "1fr" }}>
-        <AttendanceRateChip label="نسبة حضور المجموعة" />
+        {isGeneral && <AttendanceRateChip label="نسبة حضور المجموعة" />}
         {userInfo.type == "unit" ? (
           <AttendanceRateChip
             label="نسبة حضور الوحدة"
@@ -37,10 +39,12 @@ const AttendanceStatSection: React.FC = ({}: AttendanceStatSectionProps) => {
         >
           مخطط نسبة الحضور
         </h6>
-        <AttendanceLineChart
-          id="attendanceLineChartAll"
-          label="نسبة غياب المجموعة خلال الفترة"
-        />
+        {isGeneral && (
+          <AttendanceLineChart
+            id="attendanceLineChartAll"
+            label="نسبة غياب المجموعة خلال الفترة"
+          />
+        )}
 
         {userInfo.type === "regular" ? (
           <AttendanceLineChart
@@ -59,9 +63,11 @@ const AttendanceStatSection: React.FC = ({}: AttendanceStatSectionProps) => {
           ""
         )}
       </div>
-      <div>
-        <AttendanceStackedChart label="نسبة فياب القطاعات" />
-      </div>
+      {isGeneral && (
+        <div>
+          <AttendanceStackedChart label="نسبة غياب القطاعات" />
+        </div>
+      )}
       <div>
         <h6
           style={{
