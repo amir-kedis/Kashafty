@@ -414,7 +414,55 @@ async function getScoutsBySectorWithAttendance(req: Request, res: Response) {
 }
 
 // Controller with asyncDec decorator applied and error handling
+
+// @desc    Scout birthdays in a month, between two days (e.g. 1-15), current sectors only
+// @route   GET /api/scout/birthdays?month=12&from=1&to=15
+// @access  General captains (incl. committees)
+async function getBirthdays(req: Request, res: Response) {
+  if (req.captain?.type !== "general") {
+    throw new AppError(403, "Only general captains can see birthdays", "أعياد الميلاد متاحة للقيادة واللجان فقط");
+  }
+  const month = parseInt(String(req.query.month));
+  const from = parseInt(String(req.query.from ?? "1"));
+  const to = parseInt(String(req.query.to ?? "31"));
+  if (!(month >= 1 && month <= 12) || !(from >= 1 && to <= 31 && from <= to)) {
+    throw new AppError(400, "Invalid month or day range", "الشهر أو الأيام غير صحيحة");
+  }
+
+  const scouts = await prisma.$queryRaw<
+    { scoutId: number; name: string; birthDate: Date; sectorBaseName: string; sectorSuffixName: string }[]
+  >`
+    SELECT s."scoutId", s."name", s."birthDate", s."sectorBaseName", s."sectorSuffixName"
+    FROM "Scout" s
+    JOIN "Sector" t ON t."baseName" = s."sectorBaseName" AND t."suffixName" = s."sectorSuffixName"
+    WHERE t."archived" = false AND s."expelled" = false AND s."birthDate" IS NOT NULL
+      AND EXTRACT(MONTH FROM s."birthDate") = ${month}
+      AND EXTRACT(DAY FROM s."birthDate") BETWEEN ${from} AND ${to}
+    ORDER BY EXTRACT(DAY FROM s."birthDate"), s."sectorBaseName", s."sectorSuffixName", s."name"
+  `;
+
+  // Sectors with scouts that have no birth date recorded (so the list is incomplete there)
+  const missing = await prisma.$queryRaw<{ sectorBaseName: string; sectorSuffixName: string; missing: number; total: number }[]>`
+    SELECT s."sectorBaseName", s."sectorSuffixName",
+           COUNT(*) FILTER (WHERE s."birthDate" IS NULL)::int AS missing, COUNT(*)::int AS total
+    FROM "Scout" s
+    JOIN "Sector" t ON t."baseName" = s."sectorBaseName" AND t."suffixName" = s."sectorSuffixName"
+    WHERE t."archived" = false AND s."expelled" = false
+    GROUP BY s."sectorBaseName", s."sectorSuffixName"
+    HAVING COUNT(*) FILTER (WHERE s."birthDate" IS NULL) > 0
+    ORDER BY s."sectorBaseName", s."sectorSuffixName"
+  `;
+
+  res.status(200).json({
+    message: "Successful retrieval",
+    body: scouts.map((s) => ({ ...s, name: s.name.trim() })),
+    missingBirthDates: missing,
+    count: scouts.length,
+  });
+}
+
 const scoutController = {
+  getBirthdays: asyncDec(getBirthdays),
   getAllScouts: asyncDec(getAllScouts),
   getScoutsInSector: asyncDec(getScoutsInSector),
   getScoutsInUnit: asyncDec(getScoutsInUnit),

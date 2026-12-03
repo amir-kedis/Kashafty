@@ -22,6 +22,7 @@ const ActionRoutes = {
   "Record Scouts Absence": "/record-scouts-absence",
   Scores: "/scores",
   "Delete Scout": "/delete-scout",
+  Birthdays: "/birthdays",
 };
 
 const SparkleIcon = () => (
@@ -146,6 +147,12 @@ export default function UserActions() {
           className="Button--medium Button--regular"
         >
           تقييم أفراد
+        </NewFeatureButton>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Birthdays"]}
+          className="Button--medium Button--regular"
+        >
+          أعياد الميلاد
         </NewFeatureButton>
         <Button
           linkTo={ActionRoutes["Start New Term"]}

@@ -5,6 +5,8 @@ import { isGeneralOrUnitCaptain } from "../middlewares/auth.middleware";
 const scoutRouter = Router();
 
 scoutRouter.post("/", scoutController.insertScout);
+// Must come before "/:scoutId"
+scoutRouter.get("/birthdays", scoutController.getBirthdays);
 scoutRouter.get("/:scoutId", scoutController.getScout);
 scoutRouter.put("/:scoutId", scoutController.updateScout);
 scoutRouter.delete(

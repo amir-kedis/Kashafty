@@ -18,6 +18,14 @@ export const scoutsApiSlice = apiSlice.injectEndpoints({
       }),
       providesTags: ["Scouts"],
     }),
+    GetBirthdays: builder.query({
+      query: (params: { month: number; from: number; to: number }) => ({
+        url: `${SCOUT_URL}/birthdays`,
+        method: "GET",
+        params,
+      }),
+      providesTags: ["Scouts"],
+    }),
     InsertScout: builder.mutation({
       query: (scout) => ({
         url: `${SCOUT_URL}/`,
@@ -80,5 +88,6 @@ export const {
   useGetScoutsBySectorQuery, 
   useUpdateScoutMutation,
   useDeleteScoutMutation,
-  useGetScoutByIdQuery
+  useGetScoutByIdQuery,
+  useGetBirthdaysQuery,
 } = scoutsApiSlice;
