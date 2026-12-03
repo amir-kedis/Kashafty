@@ -23,6 +23,7 @@ const ActionRoutes = {
   Scores: "/scores",
   "Delete Scout": "/delete-scout",
   Birthdays: "/birthdays",
+  Discipline: "/discipline",
 };
 
 const SparkleIcon = () => (
@@ -104,6 +105,12 @@ export default function UserActions() {
         >
           تعديل كشاف
         </Button>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Discipline"]}
+          className="Button--medium Button--regular"
+        >
+          الانضباط
+        </NewFeatureButton>
         <Button
           disabled
           linkTo={ActionRoutes["Reports and Councils"]}
@@ -215,6 +222,12 @@ export default function UserActions() {
         >
           تعديل كشاف
         </Button>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Discipline"]}
+          className="Button--medium Button--regular"
+        >
+          الانضباط
+        </NewFeatureButton>
         <Button
           disabled
           linkTo={ActionRoutes["Reports and Councils"]}
@@ -284,6 +297,12 @@ export default function UserActions() {
         >
           تعديل كشاف
         </Button>
+        <NewFeatureButton
+          linkTo={ActionRoutes["Discipline"]}
+          className="Button--medium Button--regular"
+        >
+          الانضباط
+        </NewFeatureButton>
         <Button
           disabled
           linkTo={ActionRoutes["Reports and Councils"]}

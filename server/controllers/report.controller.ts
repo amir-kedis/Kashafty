@@ -93,6 +93,7 @@ const reportController = {
           where: {
             sectorBaseName: sector.baseName,
             sectorSuffixName: sector.suffixName,
+            expelled: false,
           },
           include: {
             ScoutAttendance: {
@@ -505,6 +506,7 @@ const reportController = {
           where: {
             sectorBaseName: baseName,
             sectorSuffixName: suffixName,
+            expelled: false,
           },
           include: {
             ScoutAttendance: {

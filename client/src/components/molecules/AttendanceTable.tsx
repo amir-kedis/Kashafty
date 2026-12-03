@@ -29,10 +29,16 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             key={attendanceType === "captain" ? type?.captainId : type.scoutId}
           >
             <td className="num-col">{index + 1}</td>
-            <td>{attendanceType === "captain" ? `${type.firstName} ${type.middleName} ${type.lastName}` : type.name}</td>
+            <td>
+              {attendanceType === "captain" ? `${type.firstName} ${type.middleName} ${type.lastName}` : type.name}
+              {type?.attendanceStatus === "termExecused" && (
+                <span style={{ color: "#60a5fa", marginInlineStart: "0.5rem" }}>(اعتذار فترة)</span>
+              )}
+            </td>
             <td className="check-col">
               <input
                 type="checkbox"
+                disabled={type?.attendanceStatus === "termExecused"}
                 checked={type?.attendanceStatus === "attended"}
                 onChange={() =>
                   handleCheckboxChange(
@@ -47,6 +53,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             <td className="check-col">
               <input
                 type="checkbox"
+                disabled={type?.attendanceStatus === "termExecused"}
                 checked={type?.attendanceStatus === AttendanceStatus.execused}
                 onChange={() =>
                   handleCheckboxChange(

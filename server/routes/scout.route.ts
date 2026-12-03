@@ -14,7 +14,6 @@ scoutRouter.delete(
   isGeneralOrUnitCaptain,
   scoutController.deleteScout
 );
-scoutRouter.patch("/:scoutId", scoutController.unexpelScout);
 scoutRouter.get("/", scoutController.getAllScouts);
 scoutRouter.get("/unit/:unitCaptainId", scoutController.getScoutsInUnit);
 scoutRouter.get("/sector/all", scoutController.getScoutsInSector);

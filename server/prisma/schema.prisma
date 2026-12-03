@@ -76,6 +76,7 @@ model Captain {
   archived                                                 Boolean                @default(false)
   committee                                                String?                @db.VarChar(255)
   SectorHistory                                            CaptainSectorHistory[]
+  DisciplineActions                                        ScoutDiscipline[]
   ActivityGuidance                                         ActivityGuidance[]
   Sector_Captain_rSectorBaseName_rSectorSuffixNameToSector Sector?                @relation("Captain_rSectorBaseName_rSectorSuffixNameToSector", fields: [rSectorBaseName, rSectorSuffixName], references: [baseName, suffixName], map: "captain_sector_FK")
   CaptainAttendance                                        CaptainAttendance[]
@@ -157,6 +158,7 @@ model Scout {
   ScoutScore         ScoutScore[]
   ScoutWeeklyEval    ScoutWeeklyEval[]
   MassAttendance     MassAttendance[]
+  Discipline         ScoutDiscipline[]
 }
 
 model ScoutAttendance {
@@ -367,4 +369,28 @@ model CaptainSectorHistory {
   role             String?  @db.VarChar(255)
   createdAt        DateTime @default(now())
   Captain          Captain  @relation(fields: [captainId], references: [captainId], onDelete: Cascade)
+}
+
+enum DisciplineType {
+  termExcuse
+  warning
+  honorCouncil
+  expel
+  unexpel
+}
+
+/// Disciplinary log: term excuses, warnings, honour councils, expulsions.
+/// Keeps the scout's sector at the time, since scouts can move later.
+model ScoutDiscipline {
+  id               Int            @id @default(autoincrement())
+  scoutId          Int
+  type             DisciplineType
+  note             String?        @db.VarChar(1000)
+  termNumber       Int?
+  sectorBaseName   String         @db.VarChar(255)
+  sectorSuffixName String         @default("") @db.VarChar(255)
+  captainId        Int?
+  createdAt        DateTime       @default(now())
+  Scout            Scout          @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade)
+  Captain          Captain?       @relation(fields: [captainId], references: [captainId], onDelete: SetNull)
 }

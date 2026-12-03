@@ -28,7 +28,8 @@ export default async function getScoutByName(name: string, filters: GetScoutByNa
 
     const conditions: any[] = [
       { name: { contains: name, mode: 'insensitive' } },
-      { Sector: { archived: false } }
+      { Sector: { archived: false } },
+      { expelled: false }
     ];
 
     // suffix can be "" (e.g. متقدم), so only check it's provided

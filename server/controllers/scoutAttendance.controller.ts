@@ -122,6 +122,7 @@ async function getSectorAttendance(
     where: {
       sectorBaseName: baseName,
       sectorSuffixName: suffixName,
+      expelled: false,
     },
     include: {
       ScoutAttendance: true,

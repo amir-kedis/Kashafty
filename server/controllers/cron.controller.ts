@@ -121,6 +121,7 @@ const cronController = {
 
     // Get all scouts with their attendance records
     const attendanceRates = await prisma.scout.findMany({
+      where: { expelled: false, Sector: { archived: false } },
       include: {
         ScoutAttendance: {
           where: {

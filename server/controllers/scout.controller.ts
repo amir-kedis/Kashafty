@@ -59,7 +59,7 @@ async function getAllScouts(req: Request, res: Response) {
     scouts = await getScoutByName(req.query.name as string, {});
     count = scouts ? 1 : 0;
   } else {
-    scouts = await prisma.scout.findMany({ where: { Sector: { archived: false } } });
+    scouts = await prisma.scout.findMany({ where: { expelled: false, Sector: { archived: false } } });
     count = scouts.length;
   }
 
@@ -83,6 +83,7 @@ async function getScoutsInSector(req: GetScoutsInSectorRequest, res: Response) {
     where: {
       sectorBaseName: sectorBaseName,
       sectorSuffixName: sectorSuffixName,
+      expelled: false,
     },
     orderBy: {
       name: "asc",
@@ -102,6 +103,7 @@ async function getScoutsInUnit(req: GetScoutsInUnitRequest, res: Response) {
 
   const result = await prisma.scout.findMany({
     where: {
+      expelled: false,
       Sector: {
         unitCaptainId: parseInt(unitCaptainId),
         archived: false,
@@ -374,6 +376,7 @@ async function getScoutsBySectorWithAttendance(req: Request, res: Response) {
     where: {
       sectorBaseName: baseName as string,
       sectorSuffixName: suffixName as string,
+      expelled: false,
     },
     include: {
       ScoutAttendance: {

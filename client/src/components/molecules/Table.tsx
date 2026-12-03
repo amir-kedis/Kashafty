@@ -20,6 +20,7 @@ function Table({
     setAttendance((prevState) =>
       prevState.map((type) => {
         if (id !== type.id) return type;
+        if (type?.attendanceStatus === "termExecused") return type; // set from the discipline page
         const attendanceStatus =
           type?.attendanceStatus === checkboxType ? "absent" : checkboxType;
         // Keep the two checkboxes in sync with the single status
@@ -36,7 +37,7 @@ function Table({
   // Set every row to one status (mark all present, or clear back to absent)
   const setAll = (status: "attended" | "absent") => {
     setAttendance((prevState) =>
-      prevState.map((type) => ({
+      prevState.map((type) => type?.attendanceStatus === "termExecused" ? type : ({
         ...type,
         attendanceStatus: status,
         present: status === "attended",
