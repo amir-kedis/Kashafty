@@ -176,7 +176,7 @@ const UpdateScoutPage = () => {
             </div>
             {missingBirthDates > 0 && (
               <p style={{ color: "#f59e0b", margin: "0.5rem 0" }}>
-                ⚠️ {missingBirthDates} كشاف في القطاع ده ناقصهم تاريخ الميلاد (متعلّم عليهم في القايمة). اختار كل واحد وكمّل التاريخ واحفظ.
+                ⚠️ {missingBirthDates} كشاف في القطاع ده ناقصهم تاريخ الميلاد (مكتوب جنبهم في القايمة). اختار كل واحد وكمّل التاريخ واحفظ.
               </p>
             )}
             <div className="horizontally-aligned">
@@ -189,8 +189,10 @@ const UpdateScoutPage = () => {
                     const missingBirthDate = scout.scoutId && !scout.birthDate;
                     return {
                       ...scout,
+                      // Plain text only: emoji inside a native <option> can break
+                      // the dropdown in Chrome on Linux
                       scoutAllName: missingBirthDate
-                        ? `⚠️ ${scout.name} — ناقص تاريخ الميلاد`
+                        ? `${scout.name} (ناقص تاريخ الميلاد)`
                         : scout.name,
                     };
                   })}
