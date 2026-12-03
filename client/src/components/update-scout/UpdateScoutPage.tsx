@@ -35,6 +35,7 @@ const UpdateScoutPage = () => {
   const [currentChosenSector, setCurrentChosenSector] = useState("");
   const [newSector, setNewSector] = useState("");
   const [chosenScout, setChosenScout] = useState("");
+  const [scoutSearch, setScoutSearch] = useState("");
   const [enrollDate, setEnrollDate] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [photo, setPhoto] = useState("");
@@ -113,6 +114,13 @@ const UpdateScoutPage = () => {
     }
   }
 
+  // Missing birth dates first, then filtered by the search box
+  const normalize = (t: string) =>
+    String(t || "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+  const visibleScouts = [...scouts]
+    .sort((a, b) => Number(!!a.birthDate) - Number(!!b.birthDate))
+    .filter((s) => !scoutSearch.trim() || normalize(s.name).includes(normalize(scoutSearch)));
+
   if (isSuccessSector) {
     console.log("sectorData = ", sectorData);
   }
@@ -123,6 +131,10 @@ const UpdateScoutPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!chosenScout) {
+      toast.error("اختار الكشاف الأول");
+      return;
+    }
     const newScout = {
       scoutId: Number(chosenScout),
       name: name,
@@ -171,7 +183,11 @@ const UpdateScoutPage = () => {
                 valueMember={"sectorKey"}
                 selectedValue={currentChosenSector}
                 required={true}
-                onChange={(e) => setCurrentChosenSector(e.target.value)}
+                onChange={(e) => {
+                  setCurrentChosenSector(e.target.value);
+                  setChosenScout("");
+                  setScoutSearch("");
+                }}
               />
             </div>
             {missingBirthDates > 0 && (
@@ -179,32 +195,55 @@ const UpdateScoutPage = () => {
                 ⚠️ {missingBirthDates} كشاف في القطاع ده ناقصهم تاريخ الميلاد (مكتوب جنبهم في القايمة). اختار كل واحد وكمّل التاريخ واحفظ.
               </p>
             )}
-            <div className="horizontally-aligned">
-              <CustomSelect
-                name="scouts"
-                label={"اختر الكشاف"}
-                data={[...scouts]
-                  .sort((a, b) => Number(!!a.birthDate) - Number(!!b.birthDate))
-                  .map((scout) => {
-                    const missingBirthDate = scout.scoutId && !scout.birthDate;
-                    return {
-                      ...scout,
-                      // Plain text only: emoji inside a native <option> can break
-                      // the dropdown in Chrome on Linux
-                      scoutAllName: missingBirthDate
-                        ? `${scout.name} (ناقص تاريخ الميلاد)`
-                        : scout.name,
-                    };
-                  })}
-                displayMember={"scoutAllName"}
-                valueMember={"scoutId"}
-                selectedValue={chosenScout}
-                required={true}
-                onChange={(e) => {
-                  setChosenScout(e.target.value);
-                  setScoutData(e.target.value);
-                }}
+            {/* In-page searchable list instead of a native <select>: with ~50 names,
+                Chrome on Linux opens the native list on top of the box and it closes
+                as soon as the mouse is released. */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "1rem" }}>
+              <span>اختر الكشاف</span>
+              <input
+                type="text"
+                value={scoutSearch}
+                onChange={(e) => setScoutSearch(e.target.value)}
+                placeholder="اكتب جزء من الاسم للبحث..."
+                style={{ padding: "0.6rem 0.8rem", borderRadius: "8px", border: "1px solid #4b5563", background: "#1f2937", color: "inherit", direction: "rtl" }}
               />
+              <div
+                role="listbox"
+                style={{ maxHeight: "260px", overflowY: "auto", border: "1px solid #4b5563", borderRadius: "8px", background: "#111827" }}
+              >
+                {visibleScouts.length === 0 && (
+                  <div style={{ padding: "0.6rem 0.8rem", opacity: 0.7 }}>
+                    {scouts.length ? "مفيش كشاف بالاسم ده" : "اختار القطاع الأول"}
+                  </div>
+                )}
+                {visibleScouts.map((scout) => {
+                  const selected = String(scout.scoutId) === String(chosenScout);
+                  return (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      key={scout.scoutId ?? "none"}
+                      disabled={!scout.scoutId}
+                      onClick={() => {
+                        setChosenScout(String(scout.scoutId));
+                        setScoutData(scout.scoutId);
+                      }}
+                      style={{
+                        display: "flex", justifyContent: "space-between", gap: "0.5rem", width: "100%",
+                        padding: "0.55rem 0.8rem", border: "none", borderBottom: "1px solid #1f2937",
+                        background: selected ? "#6d28d9" : "transparent", color: "inherit",
+                        textAlign: "right", cursor: scout.scoutId ? "pointer" : "default", fontSize: "0.95rem",
+                      }}
+                    >
+                      <span>{scout.name}</span>
+                      {scout.scoutId && !scout.birthDate && (
+                        <span style={{ color: selected ? "#fde68a" : "#f59e0b", whiteSpace: "nowrap" }}>⚠️ ناقص تاريخ الميلاد</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
