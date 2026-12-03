@@ -31,7 +31,8 @@ export default async function getScoutByName(name: string, filters: GetScoutByNa
       { Sector: { archived: false } }
     ];
 
-    if (sectorBaseName && sectorSuffixName) {
+    // suffix can be "" (e.g. متقدم), so only check it's provided
+    if (sectorBaseName && sectorSuffixName !== undefined && sectorSuffixName !== null) {
       conditions.push({ sectorBaseName, sectorSuffixName });
     }
 

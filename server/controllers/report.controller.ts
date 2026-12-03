@@ -285,7 +285,8 @@ const reportController = {
       }
     } else {
       // For single sector reports
-      if (!baseName || !suffixName) {
+      // suffixName can be "" for sectors without a suffix (e.g. متقدم)
+      if (!baseName || suffixName === undefined || suffixName === null) {
         throw new AppError(400, 'Sector information is required', 'معلومات القطاع مطلوبة');
       }
       
