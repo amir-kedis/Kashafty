@@ -1,4 +1,5 @@
 import React from "react";
+import { withGenderHeadings } from "../../hooks/genderGroups";
 import { AttendanceStatus } from "../../types/prismaTypes";
 
 interface AttendanceTableProps {
@@ -12,6 +13,35 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   attendance,
   handleCheckboxChange,
 }) => {
+  const idOf = (type: any) => (attendanceType === "captain" ? type?.captainId : type.scoutId);
+
+  const row = (type: any, index: number) => (
+    <tr key={idOf(type)}>
+      <td className="num-col">{index + 1}</td>
+      <td>
+        {attendanceType === "captain" ? `${type.firstName} ${type.middleName} ${type.lastName}` : type.name}
+        {type?.attendanceStatus === "termExecused" && (
+          <span style={{ color: "#60a5fa", marginInlineStart: "0.5rem" }}>(اعتذار فترة)</span>
+        )}
+      </td>
+      <td className="check-col">
+        <input
+          type="checkbox"
+          disabled={type?.attendanceStatus === "termExecused"}
+          checked={type?.attendanceStatus === "attended"}
+          onChange={() => handleCheckboxChange(idOf(type), "attended")}
+        />
+      </td>
+      <td className="check-col">
+        <input
+          type="checkbox"
+          disabled={type?.attendanceStatus === "termExecused"}
+          checked={type?.attendanceStatus === AttendanceStatus.execused}
+          onChange={() => handleCheckboxChange(idOf(type), AttendanceStatus.execused)}
+        />
+      </td>
+    </tr>
+  );
 
   return (
     <table className="simple-table-for-checkboxes">
@@ -24,49 +54,16 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
         </tr>
       </thead>
       <tbody>
-        {attendance.map((type, index) => (
-          <tr
-            key={attendanceType === "captain" ? type?.captainId : type.scoutId}
-          >
-            <td className="num-col">{index + 1}</td>
-            <td>
-              {attendanceType === "captain" ? `${type.firstName} ${type.middleName} ${type.lastName}` : type.name}
-              {type?.attendanceStatus === "termExecused" && (
-                <span style={{ color: "#60a5fa", marginInlineStart: "0.5rem" }}>(اعتذار فترة)</span>
-              )}
-            </td>
-            <td className="check-col">
-              <input
-                type="checkbox"
-                disabled={type?.attendanceStatus === "termExecused"}
-                checked={type?.attendanceStatus === "attended"}
-                onChange={() =>
-                  handleCheckboxChange(
-                    attendanceType === "captain"
-                      ? type?.captainId
-                      : type.scoutId,
-                    "attended"
-                  )
-                }
-              />
-            </td>
-            <td className="check-col">
-              <input
-                type="checkbox"
-                disabled={type?.attendanceStatus === "termExecused"}
-                checked={type?.attendanceStatus === AttendanceStatus.execused}
-                onChange={() =>
-                  handleCheckboxChange(
-                    attendanceType === "captain"
-                      ? type?.captainId
-                      : type.scoutId,
-                    AttendanceStatus.execused
-                  )
-                }
-              />
-            </td>
-          </tr>
-        ))}
+        {attendanceType === "scout"
+          ? // Mixed sectors: boys first, then girls, with a heading row per group
+            withGenderHeadings(attendance, row, (title, key) => (
+              <tr key={key}>
+                <td colSpan={4} style={{ color: "#a78bfa", fontWeight: 700, paddingTop: "0.8rem" }}>
+                  {title}
+                </td>
+              </tr>
+            ))
+          : attendance.map(row)}
       </tbody>
     </table>
   );

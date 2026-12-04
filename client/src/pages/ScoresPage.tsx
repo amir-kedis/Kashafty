@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { withGenderHeadings } from "../hooks/genderGroups";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
 import PageTitle from "../components/common/PageTitle";
@@ -410,7 +411,7 @@ export default function ScoresPage() {
             </button>
           </div>
 
-          {filteredScouts.map((s) => {
+          {withGenderHeadings(filteredScouts as any[], (s: any) => {
             const ev = localEvals[s.scoutId] || {
               clothes: 0,
               notebook: 0,

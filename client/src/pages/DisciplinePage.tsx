@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { withGenderHeadings } from "../hooks/genderGroups";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
 import PageTitle from "../components/common/PageTitle";
@@ -135,7 +136,7 @@ export default function DisciplinePage() {
 
         {!isFetching && baseName && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            {visibleScouts.map((s) => (
+            {withGenderHeadings(visibleScouts, (s: any) => (
               <div key={s.scoutId} style={{ borderBottom: "1px solid #1f2937", paddingBottom: "0.6rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>

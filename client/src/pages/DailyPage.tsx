@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { withGenderHeadings } from "../hooks/genderGroups";
 import useCurrentCaptain from "../hooks/useCurrentCaptain";
 import { toast } from "react-toastify";
 import PageTitle from "../components/common/PageTitle";
@@ -183,7 +184,7 @@ export default function DailyPage() {
 
           {/* Scouts */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
-            {visible.map((r) => {
+            {withGenderHeadings(visible, (r) => {
               const locked = r.status === "termExecused";
               return (
                 <div key={r.scoutId} style={{ ...card, borderColor: r.status ? STATUS_COLOR[(r.status === "termExecused" ? "execused" : r.status) as Status] : "#374151" }}>

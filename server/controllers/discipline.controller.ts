@@ -38,6 +38,7 @@ async function getSectorDiscipline(req: Request, res: Response) {
     select: {
       scoutId: true,
       name: true,
+      gender: true,
       Discipline: { select: { type: true, termNumber: true, note: true, createdAt: true }, orderBy: { createdAt: "desc" } },
     },
   });
@@ -47,6 +48,7 @@ async function getSectorDiscipline(req: Request, res: Response) {
     return {
       scoutId: s.scoutId,
       name: s.name.trim(),
+      gender: s.gender,
       warnings: s.Discipline.filter((d) => d.type === "warning").length,
       warningsThisTerm: thisTerm.filter((d) => d.type === "warning").length,
       honorCouncils: s.Discipline.filter((d) => d.type === "honorCouncil").length,
