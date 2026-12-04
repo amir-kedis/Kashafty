@@ -15,6 +15,7 @@ import cronRouter from "./cron.route";
 import passport from "passport";
 import reportRouter from "./report.route";
 import disciplineRouter from "./discipline.route";
+import dailyRouter from "./daily.route";
 import scoreRouter from "./score.route";
 
 const apiRouter = Router();
@@ -65,6 +66,11 @@ apiRouter.use(
   "/captainAttendance",
   passport.authenticate("jwt", { session: false }),
   captainAttendanceRouter,
+);
+apiRouter.use(
+  "/daily",
+  passport.authenticate("jwt", { session: false }),
+  dailyRouter,
 );
 apiRouter.use(
   "/discipline",

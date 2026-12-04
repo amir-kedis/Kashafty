@@ -159,6 +159,8 @@ model Scout {
   ScoutWeeklyEval    ScoutWeeklyEval[]
   MassAttendance     MassAttendance[]
   Discipline         ScoutDiscipline[]
+  patrol             String?              @db.VarChar(100)
+  Fines              ScoutFine[]
 }
 
 model ScoutAttendance {
@@ -188,6 +190,8 @@ model Sector {
   suffixName                                                String                        @db.VarChar(255)
   unitCaptainId                                             Int?
   archived                                                  Boolean                       @default(false)
+  /// Sectors that record one daily score per scout (e.g. الجوالة، اعداد قادة)
+  dailyScoreMode                                            Boolean                       @default(false)
   ActivitySectorParticipation                               ActivitySectorParticipation[]
   Aspect                                                    Aspect[]
   Captain_Captain_rSectorBaseName_rSectorSuffixNameToSector Captain[]                     @relation("Captain_rSectorBaseName_rSectorSuffixNameToSector")
@@ -393,4 +397,18 @@ model ScoutDiscipline {
   createdAt        DateTime       @default(now())
   Scout            Scout          @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade)
   Captain          Captain?       @relation(fields: [captainId], references: [captainId], onDelete: SetNull)
+}
+
+/// Fines recorded for a scout in a given week (e.g. تأخير، زي، كشكول)
+model ScoutFine {
+  id         Int      @id @default(autoincrement())
+  scoutId    Int
+  weekNumber Int
+  termNumber Int
+  reason     String   @db.VarChar(255)
+  captainId  Int?
+  createdAt  DateTime @default(now())
+  Scout      Scout    @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade)
+
+  @@index([scoutId, termNumber, weekNumber])
 }

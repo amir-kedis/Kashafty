@@ -2,6 +2,7 @@ import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import "../../assets/styles/components/UserActions.scss";
 import Button from "./Button";
 import Tooltip from "../atoms/Tooltip";
+import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
 
 const ActionRoutes = {
   "Assign Sector Leader": "/assign-captain",
@@ -24,6 +25,7 @@ const ActionRoutes = {
   "Delete Scout": "/delete-scout",
   Birthdays: "/birthdays",
   Discipline: "/discipline",
+  Daily: "/daily",
 };
 
 const SparkleIcon = () => (
@@ -57,8 +59,18 @@ const NewFeatureButton = ({ linkTo, className, children }) => (
 );
 
 export default function UserActions() {
-  const userInfo = useAuthUser();
+  const userInfo: any = useAuthUser();
   const { type } = userInfo;
+
+  // Daily attendance & score page: only for sectors in daily-score mode
+  const { data: sectorsData } = useGetSectorsQuery({});
+  const dailySectors: any[] = (sectorsData?.body || []).filter((s: any) => s.dailyScoreMode);
+  const showDaily =
+    type === "general" ||
+    (type === "unit" && dailySectors.some((s) => s.unitCaptainId === userInfo?.captainId)) ||
+    dailySectors.some(
+      (s) => s.baseName === userInfo?.rSectorBaseName && s.suffixName === (userInfo?.rSectorSuffixName ?? ""),
+    );
 
   const GeneralCaptainActions = () => {
     return (
@@ -111,6 +123,14 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
+        {showDaily && (
+          <NewFeatureButton
+            linkTo={ActionRoutes["Daily"]}
+            className="Button--medium Button--regular"
+          >
+            الحضور والتقييم اليومي
+          </NewFeatureButton>
+        )}
         <NewFeatureButton
           linkTo={ActionRoutes["Delete Scout"]}
           className="Button--medium Button--regular"
@@ -208,6 +228,14 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
+        {showDaily && (
+          <NewFeatureButton
+            linkTo={ActionRoutes["Daily"]}
+            className="Button--medium Button--regular"
+          >
+            الحضور والتقييم اليومي
+          </NewFeatureButton>
+        )}
         <NewFeatureButton
           linkTo={ActionRoutes["Sectors"]}
           className="Button--medium Button--regular"
@@ -263,6 +291,14 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
+        {showDaily && (
+          <NewFeatureButton
+            linkTo={ActionRoutes["Daily"]}
+            className="Button--medium Button--regular"
+          >
+            الحضور والتقييم اليومي
+          </NewFeatureButton>
+        )}
         <NewFeatureButton
           linkTo={ActionRoutes["Scores"]}
           className="Button--medium Button--regular"
