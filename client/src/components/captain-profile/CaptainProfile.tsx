@@ -2,7 +2,10 @@ import Button from "../common/Button";
 import PageTitle from "../common/PageTitle";
 import "./CaptainProfile.scss";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
-import { useGetCaptainByIdQuery } from "../../redux/slices/captainsApiSlice";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import TextInput from "../common/Inputs";
+import { useGetCaptainByIdQuery, useUpdateMyProfileMutation } from "../../redux/slices/captainsApiSlice";
 
 type SectorHistoryItem = {
   id: number;
@@ -26,6 +29,44 @@ export default function CaptainProfile() {
   });
   const captain = { ...userInfo, ...(data?.body || {}) };
   const history: SectorHistoryItem[] = data?.body?.SectorHistory || [];
+
+  // Edit own name / phone / email
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", phoneNumber: "", email: "" });
+  const [updateMyProfile, { isLoading: isSaving }] = useUpdateMyProfileMutation();
+  const startEdit = () => {
+    setForm({
+      firstName: captain.firstName || "",
+      middleName: captain.middleName || "",
+      lastName: captain.lastName || "",
+      phoneNumber: captain.phoneNumber || "",
+      email: captain.email || "",
+    });
+    setEditing(true);
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateMyProfile(form).unwrap();
+      toast.success("تم تعديل بياناتك");
+      if (form.phoneNumber !== captain.phoneNumber) {
+        toast.info("من دلوقتي ادخل على الموقع برقم الموبايل الجديد");
+      }
+      setEditing(false);
+    } catch (err: any) {
+      toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء الحفظ");
+    }
+  };
+  const field = (name: keyof typeof form, label: string, type = "text", required = true) => (
+    <TextInput
+      label={label}
+      type={type}
+      name={name}
+      value={form[name]}
+      onChange={(e: any) => setForm({ ...form, [name]: e.target.value })}
+      required={required}
+    />
+  );
 
   return (
     <div className="captain-profile">
@@ -68,6 +109,27 @@ export default function CaptainProfile() {
               </p>
             ))}
           </div>
+        )}
+        {!editing ? (
+          <Button type="button" className="captain-profile__info__btn Button--medium Button--dark" onClick={startEdit}>
+            تعديل بياناتي
+          </Button>
+        ) : (
+          <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginBlock: "1rem" }}>
+            {field("firstName", "الاسم الأول")}
+            {field("middleName", "الاسم الثاني")}
+            {field("lastName", "الاسم الأخير (اختياري)", "text", false)}
+            {field("phoneNumber", "رقم الموبايل", "tel")}
+            {field("email", "البريد الإلكتروني (اختياري)", "email", false)}
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <Button type="submit" className="Button--medium Button--success" disabled={isSaving}>
+                {isSaving ? "جاري الحفظ..." : "حفظ"}
+              </Button>
+              <Button type="button" className="Button--medium Button--dark" onClick={() => setEditing(false)}>
+                إلغاء
+              </Button>
+            </div>
+          </form>
         )}
         <Button
           linkTo="/edit-password"

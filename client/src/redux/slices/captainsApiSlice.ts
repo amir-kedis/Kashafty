@@ -47,6 +47,14 @@ export const captainsApiSlice = apiSlice.injectEndpoints({
       }),
       providesTags: ["Captains"],
     }),
+    UpdateMyProfile: builder.mutation({
+      query: (body: { firstName?: string; middleName?: string; lastName?: string; phoneNumber?: string; email?: string }) => ({
+        url: `${CAPTAINS_URL}/me`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Captains"],
+    }),
     UpdateCaptainType: builder.mutation({
       query: (captain) => ({
         url: `${CAPTAINS_URL}/${captain.captainId}`,
@@ -66,4 +74,5 @@ export const {
   useGetCaptainsStatsQuery,
   useGetUnitCaptainsQuery,
   useUpdateCaptainTypeMutation,
+  useUpdateMyProfileMutation,
 } = captainsApiSlice;

@@ -268,7 +268,69 @@ async function getCaptainsStats(req: Request, res: Response) {
   });
 }
 
+
+// @desc    A captain updates their own name, phone number or email
+// @route   PATCH /api/captain/me  { firstName?, middleName?, lastName?, phoneNumber?, email? }
+// @access  Any signed-in captain (only their own account)
+async function updateMyProfile(req: Request, res: Response): Promise<any> {
+  const captainId = req.captain?.captainId;
+  if (!captainId) throw new AppError(401, "Unauthorized", "غير مصرح");
+
+  const clean = (v: any) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : undefined);
+  const NAME = /^[\u0600-\u06FFa-zA-Z]+(?: [\u0600-\u06FFa-zA-Z]+)*$/;
+  const data: any = {};
+
+  for (const field of ["firstName", "middleName"] as const) {
+    const v = clean(req.body?.[field]);
+    if (v === undefined) continue;
+    if (!v || !NAME.test(v)) {
+      throw new AppError(400, `Invalid ${field}`, "الاسم يكون حروف عربية أو إنجليزية فقط");
+    }
+    data[field] = v;
+  }
+  const last = clean(req.body?.lastName);
+  if (last !== undefined) {
+    if (last && !NAME.test(last)) throw new AppError(400, "Invalid lastName", "الاسم يكون حروف عربية أو إنجليزية فقط");
+    data.lastName = last;
+  }
+
+  const phoneRaw = clean(req.body?.phoneNumber);
+  if (phoneRaw !== undefined) {
+    // Accept Arabic digits too
+    const phone = phoneRaw.replace(/[\u0660-\u0669]/g, (d: string) => String(d.charCodeAt(0) - 0x0660)).replace(/\s/g, "");
+    if (!/^01[0-9]{9}$/.test(phone)) {
+      throw new AppError(400, "Invalid phone number", "رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01");
+    }
+    const taken = await prisma.captain.findFirst({ where: { phoneNumber: phone, NOT: { captainId } } });
+    if (taken) throw new AppError(409, "Phone number already used", "رقم الموبايل ده مستخدم في حساب تاني");
+    data.phoneNumber = phone;
+  }
+
+  const emailRaw = clean(req.body?.email);
+  if (emailRaw !== undefined) {
+    if (emailRaw === "") {
+      data.email = null;
+    } else {
+      const email = emailRaw.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new AppError(400, "Invalid email", "البريد الإلكتروني غير صحيح");
+      }
+      const taken = await prisma.captain.findFirst({ where: { email, NOT: { captainId } } });
+      if (taken) throw new AppError(409, "Email already used", "البريد الإلكتروني ده مستخدم في حساب تاني");
+      data.email = email;
+    }
+  }
+
+  if (!Object.keys(data).length) {
+    throw new AppError(400, "Nothing to update", "مفيش بيانات للتعديل");
+  }
+
+  const result = await prisma.captain.update({ where: { captainId }, data });
+  return res.status(200).json({ message: "Profile updated", body: result });
+}
+
 const captainController = {
+  updateMyProfile: asyncDec(updateMyProfile),
   getAllCaptains: asyncDec(getAllCaptains),
   getCaptainsInSector: asyncDec(getCaptainsInSector),
   getCaptainsInUnit: asyncDec(getCaptainsInUnit),
