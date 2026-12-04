@@ -285,6 +285,20 @@ export default function ScoresPage() {
 
   const weeks = data?.weeks || [];
 
+  // Current week = last week that has started; open on it once the weeks load
+  const now = new Date();
+  const startedWeeks = weeks.filter((w: any) => w.startDate && new Date(w.startDate) <= now);
+  const currentWeekNumber = startedWeeks.length
+    ? Math.max(...startedWeeks.map((w: any) => w.weekNumber))
+    : weeks[0]?.weekNumber;
+  const [jumpedToCurrent, setJumpedToCurrent] = useState(false);
+  useEffect(() => {
+    if (!jumpedToCurrent && currentWeekNumber) {
+      setSelectedWeek(currentWeekNumber);
+      setJumpedToCurrent(true);
+    }
+  }, [currentWeekNumber, jumpedToCurrent]);
+
   return (
     <div className="scores-page">
       <PageTitle title="تقييم الأفراد" />
@@ -355,6 +369,7 @@ export default function ScoresPage() {
               {weeks.map((w) => {
                 const dateStr = w.startDate
                   ? new Date(w.startDate).toLocaleDateString("ar-EG", {
+                      weekday: "long",
                       day: "numeric",
                       month: "long",
                     })
@@ -362,6 +377,8 @@ export default function ScoresPage() {
                 return (
                   <option key={w.weekNumber} value={w.weekNumber}>
                     الأسبوع {w.weekNumber}{dateStr ? ` — ${dateStr}` : ""}
+                    {w.weekNumber === currentWeekNumber ? " (الحالي)" : ""}
+                    {w.cancelled ? " (ملغي)" : ""}
                   </option>
                 );
               })}
