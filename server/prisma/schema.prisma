@@ -85,6 +85,7 @@ model Captain {
   Report                                                   Report[]
   Sector_Sector_unitCaptainIdToCaptain                     Sector[]               @relation("Sector_unitCaptainIdToCaptain")
   Session                                                  Session[]
+  photoUpdatedAt                                       DateTime?
 }
 
 model CaptainAttendance {
@@ -161,6 +162,7 @@ model Scout {
   Discipline         ScoutDiscipline[]
   patrol             String?              @db.VarChar(100)
   Fines              ScoutFine[]
+  photoUpdatedAt     DateTime?
 }
 
 model ScoutAttendance {
@@ -411,4 +413,13 @@ model ScoutFine {
   Scout      Scout    @relation(fields: [scoutId], references: [scoutId], onDelete: Cascade)
 
   @@index([scoutId, termNumber, weekNumber])
+}
+
+/// Profile photos, kept out of Scout/Captain so lists don't load the bytes.
+/// key is "scout:<id>" or "captain:<id>".
+model Photo {
+  key       String   @id @db.VarChar(40)
+  data      Bytes
+  mimeType  String   @db.VarChar(40)
+  updatedAt DateTime @default(now()) @updatedAt
 }

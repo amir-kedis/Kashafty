@@ -4,6 +4,8 @@ import { useGetScoutByIdQuery } from "../redux/slices/scoutApiSlice";
 import { useGetScoutAttendanceHistoryQuery, useGetScoutAttendanceStatsQuery } from "../redux/slices/attendanceApiSlice";
 import PageTitle from "../components/common/PageTitle";
 import Button from "../components/common/Button";
+import PhotoUpload from "../components/common/PhotoUpload";
+import useCurrentCaptain from "../hooks/useCurrentCaptain";
 import AttendanceLineChart from "../components/molecules/stat.attendance.line";
 
 import { Line } from "react-chartjs-2";
@@ -16,6 +18,7 @@ const ScoutPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const scoutId = id ? parseInt(id) : 0;
+  const me = useCurrentCaptain();
   
   // Fetch scout details
   const { 
@@ -128,6 +131,19 @@ const ScoutPage = () => {
         <PageTitle title={`بيانات الكشاف: ${scout.name}`} />
       </div>
       
+      <PhotoUpload
+        kind="scout"
+        id={scout.scoutId}
+        version={scout.photoUpdatedAt}
+        name={scout.name}
+        // the server has the final say (unit captains are checked there)
+        canEdit={
+          me?.type === "general" ||
+          me?.type === "unit" ||
+          (me?.rSectorBaseName === scout.sectorBaseName && (me?.rSectorSuffixName ?? "") === (scout.sectorSuffixName ?? ""))
+        }
+      />
+
       <div className="scout-info-card">
         <div className="scout-details">
           <div className="detail-group">

@@ -110,6 +110,7 @@ export interface Captain {
   rSectorSuffixName?: string;
   gender: Gender;
   type: CaptainType;
+  photoUpdatedAt?: string | null;
 }
 
 export interface CaptainAttendance {
@@ -165,6 +166,7 @@ export interface Scout {
   address?: string;
   phoneNumber?: string;
   gender?: Gender;
+  photoUpdatedAt?: string | null;
 }
 
 export interface ScoutAttendance {

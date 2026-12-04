@@ -9,6 +9,7 @@ import {
   useUpdateScoutMutation,
 } from "../../redux/slices/scoutApiSlice";
 import Button from "../common/Button";
+import PhotoUpload from "../common/PhotoUpload";
 import { toast } from "react-toastify";
 import { useGetSectorsQuery } from "../../redux/slices/sectorApiSlice";
 import RadioButtonGroup from "../atoms/inputs/RadioButtonGroup";
@@ -248,6 +249,12 @@ const UpdateScoutPage = () => {
           </div>
 
           <h4>تعديل الكشاف</h4>
+          {chosenScout && (() => {
+            const sc = scouts.find((x) => String(x?.scoutId) === String(chosenScout));
+            return sc ? (
+              <PhotoUpload kind="scout" id={Number(chosenScout)} version={sc.photoUpdatedAt} name={sc.name} />
+            ) : null;
+          })()}
           <div>
             <div className="horizontally-aligned">
                 <TextInput
@@ -366,25 +373,6 @@ const UpdateScoutPage = () => {
               </div>
             </div>
             <div className="horizontally-aligned">
-              <div className="form-card">
-                <TextInput
-                  type="file"
-                  label="صورة شخصية"
-                  name="photo"
-                  value={photo}
-                  onChange={(e) => {
-                    setPhoto(e.target.value);
-                    e.target.setCustomValidity("");
-                  }}
-                  onInvalid={(e) => {
-                    const inputEl = e.target as HTMLInputElement;
-                    inputEl.setCustomValidity(
-                      "الرجاء إدخال صورة شخصية (باللغة العربية أو الإنجليزية)"
-                    );
-                  }}
-                  disabled={true}
-                />
-              </div>
               <div className="form-card">
                 <TextInput
                   type="file"

@@ -1,4 +1,5 @@
 import React from "react";
+import Avatar from "../common/Avatar";
 import { withGenderHeadings } from "../../hooks/genderGroups";
 import { AttendanceStatus } from "../../types/prismaTypes";
 
@@ -19,6 +20,13 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
     <tr key={idOf(type)}>
       <td className="num-col">{index + 1}</td>
       <td>
+        <Avatar
+          kind={attendanceType === "captain" ? "captain" : "scout"}
+          id={idOf(type)}
+          version={type?.photoUpdatedAt}
+          name={attendanceType === "captain" ? type.firstName : type.name}
+          size={28}
+        />{" "}
         {attendanceType === "captain" ? `${type.firstName} ${type.middleName} ${type.lastName}` : type.name}
         {type?.attendanceStatus === "termExecused" && (
           <span style={{ color: "#60a5fa", marginInlineStart: "0.5rem" }}>(اعتذار فترة)</span>

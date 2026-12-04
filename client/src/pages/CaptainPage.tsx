@@ -7,6 +7,8 @@ import { useGetCaptainByIdQuery } from "../redux/slices/captainsApiSlice";
 import { useGetCaptainAttendanceHistoryQuery } from "../redux/slices/attendanceApiSlice";
 import PageTitle from "../components/common/PageTitle";
 import Button from "../components/common/Button";
+import PhotoUpload from "../components/common/PhotoUpload";
+import useCurrentCaptain from "../hooks/useCurrentCaptain";
 
 import "./ScoutPage.scss";
 
@@ -14,6 +16,7 @@ const CaptainPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const captainId = id ? parseInt(id) : 0;
+  const me = useCurrentCaptain();
 
   const {
     data: captainData,
@@ -171,6 +174,14 @@ const CaptainPage = () => {
           العودة
         </Button>
       </div>
+
+      <PhotoUpload
+        kind="captain"
+        id={captain.captainId}
+        version={captain.photoUpdatedAt}
+        name={fullName}
+        canEdit={Number(me?.captainId) === captain.captainId || me?.type === "general"}
+      />
 
       <div className="scout-details-grid">
         <div className="info-card personal-info">

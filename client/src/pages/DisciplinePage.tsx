@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Avatar from "../components/common/Avatar";
 import { withGenderHeadings } from "../hooks/genderGroups";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
@@ -140,6 +141,7 @@ export default function DisciplinePage() {
               <div key={s.scoutId} style={{ borderBottom: "1px solid #1f2937", paddingBottom: "0.6rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
                   <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <Avatar kind="scout" id={s.scoutId} version={s.photoUpdatedAt} name={s.name} />
                     <strong>{s.name}</strong>
                     {s.termExcused && <span style={{ color: "#60a5fa" }}>• اعتذار فترة</span>}
                     {s.warnings > 0 && <span style={{ color: "#f59e0b" }}>• إنذارات: {s.warnings}</span>}

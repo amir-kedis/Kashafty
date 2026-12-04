@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Avatar from "../components/common/Avatar";
 import { withGenderHeadings } from "../hooks/genderGroups";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
@@ -426,7 +427,10 @@ export default function ScoresPage() {
             return (
               <div key={s.scoutId} className="scores-page__scout-row">
                 <div className="scores-page__scout-header">
-                  <div className="scores-page__scout-name">{s.name}</div>
+                  <div className="scores-page__scout-name" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Avatar kind="scout" id={s.scoutId} version={s.photoUpdatedAt} name={s.name} />
+                    {s.name}
+                  </div>
                   <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
                     {statusBadge(s.weekStatus, s.weekAttScore)}
                     <span className="scores-page__week-score">
@@ -603,7 +607,10 @@ export default function ScoresPage() {
                             flexWrap: "wrap",
                           }}
                         >
-                          <span className="scores-page__scout-name">{s.name}</span>
+                          <span className="scores-page__scout-name" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+                            <Avatar kind="scout" id={s.scoutId} version={s.photoUpdatedAt} name={s.name} />
+                            {s.name}
+                          </span>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                             <button
                               type="button"

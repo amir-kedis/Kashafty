@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Avatar from "../components/common/Avatar";
 import { withGenderHeadings } from "../hooks/genderGroups";
 import useCurrentCaptain from "../hooks/useCurrentCaptain";
 import { toast } from "react-toastify";
@@ -190,6 +191,7 @@ export default function DailyPage() {
                 <div key={r.scoutId} style={{ ...card, borderColor: r.status ? STATUS_COLOR[(r.status === "termExecused" ? "execused" : r.status) as Status] : "#374151" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <Avatar kind="scout" id={r.scoutId} version={r.photoUpdatedAt} name={r.name} />
                       <strong>{r.name}</strong>
                       <select
                         value={r.patrol || ""}

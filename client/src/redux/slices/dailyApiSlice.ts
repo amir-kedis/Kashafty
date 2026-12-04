@@ -6,6 +6,7 @@ export type DailyRow = {
   scoutId: number;
   name: string;
   patrol: string | null;
+  photoUpdatedAt?: string | null;
   status: "attended" | "execused" | "absent" | "termExecused" | null;
   score: number | null;
   fines: string[];

@@ -56,7 +56,7 @@ app.use(passport.initialize({ userProperty: "captain" }));
 app.use(stripPasswordMiddleware);
 app.use(cors(corsOptions));
 app.use(cookieParser());
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.options("*", cors(corsOptions));

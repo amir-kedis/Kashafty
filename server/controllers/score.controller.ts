@@ -80,6 +80,7 @@ async function getScoresOverview(req: Request, res: Response) {
       name: true,
       phoneNumber: true,
       gender: true,
+      photoUpdatedAt: true,
     },
   });
 
@@ -197,6 +198,7 @@ async function getScoresOverview(req: Request, res: Response) {
       name: s.name,
       phoneNumber: s.phoneNumber,
       gender: s.gender,
+      photoUpdatedAt: s.photoUpdatedAt,
       attendedCount: ac.att,
       excusedCount: ac.exc,
       massesCount: mCount,

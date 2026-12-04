@@ -5,6 +5,7 @@ import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import TextInput from "../common/Inputs";
+import PhotoUpload from "../common/PhotoUpload";
 import { useGetCaptainByIdQuery, useUpdateMyProfileMutation } from "../../redux/slices/captainsApiSlice";
 
 type SectorHistoryItem = {
@@ -71,9 +72,14 @@ export default function CaptainProfile() {
   return (
     <div className="captain-profile">
       <PageTitle title="الصفحة الشخصية" />
-      <div className="captain-profile__avatar">
-        <img src="./avatar.png" alt="captain avatar" />
-      </div>
+      {captain.captainId && (
+        <PhotoUpload
+          kind="captain"
+          id={Number(captain.captainId)}
+          version={captain.photoUpdatedAt}
+          name={captain.firstName}
+        />
+      )}
       <h4 className="captain-profile__name">
         {captain.firstName} {captain.middleName} {captain.lastName}
       </h4>
