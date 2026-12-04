@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import useAuthUser from "react-auth-kit/hooks/useAuthUser";
+import useCurrentCaptain from "../hooks/useCurrentCaptain";
 import { toast } from "react-toastify";
 import PageTitle from "../components/common/PageTitle";
 import Button from "../components/common/Button";
@@ -20,7 +20,7 @@ type Row = DailyRow & { scoreTouched?: boolean };
 const card: React.CSSProperties = { border: "1px solid #374151", borderRadius: "10px", padding: "0.75rem 1rem" };
 
 export default function DailyPage() {
-  const userInfo: any = useAuthUser();
+  const userInfo: any = useCurrentCaptain();
   const type = userInfo?.type;
 
   // Sectors in daily-score mode this captain can manage

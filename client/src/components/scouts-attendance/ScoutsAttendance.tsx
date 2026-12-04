@@ -1,5 +1,5 @@
-import { useState } from "react";
-import useAuthUser from "react-auth-kit/hooks/useAuthUser";
+import { useEffect, useState } from "react";
+import useCurrentCaptain from "../../hooks/useCurrentCaptain";
 
 import "./ScoutsAttendance.scss";
 
@@ -23,28 +23,35 @@ const ScoutsAttendance = (props: Props) => {
   const [chosenWeek, setChosenWeek] = useState("");
   const [termNumber, setTermNumber] = useState("");
   const [chosenSectorKey, setChosenSectorKey] = useState("");
-  const userInfo: {
-    type?: string;
-    rSectorBaseName: string;
-    rSectorSuffixName: string;
-  } = useAuthUser();
+  const userInfo: any = useCurrentCaptain();
 
+  // General leadership picks any sector; unit captains pick one of their unit's sectors
   const isGeneral = userInfo?.type === "general";
+  const isUnit = userInfo?.type === "unit";
+  const canPickSector = isGeneral || isUnit;
 
-  const { data: sectorsData } = useGetSectorsQuery({}, { skip: !isGeneral });
-  const sectors: { baseName: string; suffixName: string }[] =
-    sectorsData?.body || [];
+  const { data: sectorsData } = useGetSectorsQuery({}, { skip: !canPickSector });
+  const sectors: { baseName: string; suffixName: string }[] = (
+    (sectorsData?.body as any[]) || []
+  ).filter((s) => isGeneral || s.unitCaptainId === userInfo?.captainId);
+
+  // A unit captain starts on the first sector of the unit
+  useEffect(() => {
+    if (isUnit && !chosenSectorKey && sectors.length) {
+      setChosenSectorKey(`${sectors[0].baseName}${SECTOR_KEY_SEP}${sectors[0].suffixName}`);
+    }
+  }, [isUnit, sectors.length]);
 
   const [selectedBaseName, selectedSuffixName] = chosenSectorKey
     ? chosenSectorKey.split(SECTOR_KEY_SEP)
     : ["", ""];
 
-  const baseName = isGeneral ? selectedBaseName : userInfo?.rSectorBaseName;
-  const suffixName = isGeneral
+  const baseName = canPickSector ? selectedBaseName : userInfo?.rSectorBaseName;
+  const suffixName = canPickSector
     ? selectedSuffixName
     : userInfo?.rSectorSuffixName;
 
-  const overrideSector = isGeneral
+  const overrideSector = canPickSector
     ? { baseName: selectedBaseName, suffixName: selectedSuffixName }
     : undefined;
 
@@ -75,7 +82,7 @@ const ScoutsAttendance = (props: Props) => {
   }
 
   if (
-    !isGeneral &&
+    !canPickSector &&
     (!baseName || suffixName === null || suffixName === undefined)
   ) {
     return (
@@ -89,7 +96,7 @@ const ScoutsAttendance = (props: Props) => {
   return (
     <div className="scouts-attendance-page container">
       <PageTitle title="تعديل الغياب والاشتراك" />
-      {isGeneral && (
+      {canPickSector && (
         <div style={{ marginBottom: "1.5rem" }}>
           <CustomSelect
             name="sectors"

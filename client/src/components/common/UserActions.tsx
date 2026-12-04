@@ -1,4 +1,4 @@
-import useAuthUser from "react-auth-kit/hooks/useAuthUser";
+import useCurrentCaptain from "../../hooks/useCurrentCaptain";
 import "../../assets/styles/components/UserActions.scss";
 import Button from "./Button";
 import Tooltip from "../atoms/Tooltip";
@@ -59,7 +59,7 @@ const NewFeatureButton = ({ linkTo, className, children }) => (
 );
 
 export default function UserActions() {
-  const userInfo: any = useAuthUser();
+  const userInfo: any = useCurrentCaptain();
   const { type } = userInfo;
 
   // Daily attendance & score page: only for sectors in daily-score mode
@@ -254,6 +254,12 @@ export default function UserActions() {
         >
           تقييم أفراد
         </NewFeatureButton>
+        <Button
+          linkTo={ActionRoutes["Record Scouts Absence"]}
+          className="Button--medium span-2-cols Button--success"
+        >
+          تعديل الغياب والاشتراك
+        </Button>
         <Button
           linkTo={ActionRoutes["Record Captain Absence"]}
           className="Button--medium span-2-cols Button--success"
