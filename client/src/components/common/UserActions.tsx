@@ -111,12 +111,6 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
-        <Button
-          linkTo={ActionRoutes["Activities"]}
-          className="Button--medium Button--regular"
-        >
-          الأنشطة
-        </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Delete Scout"]}
           className="Button--medium Button--regular"
@@ -214,12 +208,6 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
-        <Button
-          linkTo={ActionRoutes["Activities"]}
-          className="Button--medium Button--regular"
-        >
-          الأنشطة
-        </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Sectors"]}
           className="Button--medium Button--regular"
@@ -275,12 +263,6 @@ export default function UserActions() {
         >
           الانضباط
         </NewFeatureButton>
-        <Button
-          linkTo={ActionRoutes["Activities"]}
-          className="Button--medium Button--regular"
-        >
-          الأنشطة
-        </Button>
         <NewFeatureButton
           linkTo={ActionRoutes["Scores"]}
           className="Button--medium Button--regular"
