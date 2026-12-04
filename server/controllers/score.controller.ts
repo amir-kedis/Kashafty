@@ -79,6 +79,7 @@ async function getScoresOverview(req: Request, res: Response) {
       scoutId: true,
       name: true,
       phoneNumber: true,
+      gender: true,
     },
   });
 
@@ -195,6 +196,7 @@ async function getScoresOverview(req: Request, res: Response) {
       scoutId: s.scoutId,
       name: s.name,
       phoneNumber: s.phoneNumber,
+      gender: s.gender,
       attendedCount: ac.att,
       excusedCount: ac.exc,
       massesCount: mCount,

@@ -279,6 +279,20 @@ export default function ScoresPage() {
     return ranks;
   }, [data?.scouts]);
 
+  // Activities tab: in mixed sectors list boys first, then girls (each by name)
+  const GENDER_ORDER: Record<string, number> = { male: 0, female: 1 };
+  const activityScouts = useMemo(
+    () =>
+      [...filteredScouts].sort(
+        (a: any, b: any) =>
+          (GENDER_ORDER[a.gender] ?? 2) - (GENDER_ORDER[b.gender] ?? 2) || a.name.localeCompare(b.name, "ar"),
+      ),
+    [filteredScouts],
+  );
+  const isMixed =
+    activityScouts.some((s: any) => s.gender === "male") && activityScouts.some((s: any) => s.gender === "female");
+  const GENDER_TITLE: Record<string, string> = { male: "الولاد", female: "البنات" };
+
   const sortedSummaryScouts = useMemo(() => {
     return [...filteredScouts].sort((a, b) => b.totalScore - a.totalScore);
   }, [filteredScouts]);
@@ -565,13 +579,21 @@ export default function ScoresPage() {
                       </div>
                     </div>
 
-                    {filteredScouts.map((s) => {
+                    {activityScouts.map((s: any, i: number) => {
+                      const prevGender = (activityScouts[i - 1] as any)?.gender;
+                      const groupTitle =
+                        isMixed && (i === 0 || s.gender !== prevGender)
+                          ? GENDER_TITLE[s.gender] || "غير محدد"
+                          : null;
                       const score = massScores[s.scoutId] || 0;
                       const isFull = score === activePoints && activePoints > 0;
                       const hasScore = score > 0;
                       return (
+                        <div key={s.scoutId}>
+                        {groupTitle && (
+                          <h6 style={{ margin: "1rem 0 0.5rem", color: "#a78bfa" }}>{groupTitle}</h6>
+                        )}
                         <div
-                          key={s.scoutId}
                           className={`scores-page__check-btn ${hasScore ? "checked" : ""}`}
                           style={{
                             marginBottom: "0.55rem",
@@ -606,6 +628,7 @@ export default function ScoresPage() {
                               title={`من 0 إلى ${activePoints}`}
                             />
                           </div>
+                        </div>
                         </div>
                       );
                     })}
