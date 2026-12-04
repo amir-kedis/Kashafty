@@ -11,6 +11,8 @@ import { canManageSector } from "../utils/sectorAccess";
 // is stored in the weekly evaluation, split over clothes/notebook/participation,
 // so totals everywhere (grades, ranking) equal the daily score.
 const DAILY_MAX = 50;
+// Bonus: attending scouts can be given more than DAILY_MAX, up to this
+const BONUS_MAX = 100;
 const EXCUSED_DEFAULT = 25;
 const attendancePoints = (s: string) => (s === "attended" ? 20 : s === "execused" || s === "termExecused" ? 10 : 0);
 
@@ -92,6 +94,7 @@ async function getDaily(req: Request, res: Response) {
       termNumber,
       weekNumber,
       dailyMax: DAILY_MAX,
+      bonusMax: BONUS_MAX,
       excusedDefault: EXCUSED_DEFAULT,
       patrols: [...new Set(rows.map((r) => r.patrol).filter(Boolean))].sort(),
       fineReasons: usedReasons.map((r) => r.reason),
@@ -140,7 +143,7 @@ async function saveDaily(req: Request, res: Response) {
           create: { ...key, attendanceStatus: status },
         });
 
-        const max = status === "attended" ? DAILY_MAX : status === "absent" ? 0 : EXCUSED_DEFAULT;
+        const max = status === "attended" ? BONUS_MAX : status === "absent" ? 0 : EXCUSED_DEFAULT;
         const score = Math.min(max, Math.max(0, Number(r.score) || 0));
         const evalParts = splitEval(score - attendancePoints(status));
         await tx.scoutWeeklyEval.upsert({

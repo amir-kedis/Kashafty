@@ -51,6 +51,7 @@ export default function DailyPage() {
   const info = data?.body;
   const dailyMax: number = info?.dailyMax ?? 50;
   const excusedDefault: number = info?.excusedDefault ?? 25;
+  const bonusMax: number = info?.bonusMax ?? 100;
 
   const [rows, setRows] = useState<Row[]>([]);
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function DailyPage() {
   const visible = rows.filter((r) => !patrolFilter || r.patrol === patrolFilter);
 
   const defaultScore = (s: Status) => (s === "attended" ? dailyMax : s === "execused" ? excusedDefault : 0);
-  const maxFor = (s: Row["status"]) => (s === "attended" ? dailyMax : s === "absent" || !s ? 0 : excusedDefault);
+  const maxFor = (s: Row["status"]) => (s === "attended" ? bonusMax : s === "absent" || !s ? 0 : excusedDefault);
 
   const update = (id: number, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.scoutId === id ? { ...r, ...patch } : r)));
@@ -245,7 +246,10 @@ export default function DailyPage() {
                           }
                           style={{ width: "4.5rem", padding: "0.3rem", borderRadius: "6px", textAlign: "center" }}
                         />
-                        / {maxFor(r.status)} درجة
+                        / {r.status === "attended" ? dailyMax : maxFor(r.status)} درجة
+                        {r.status === "attended" && (r.score ?? 0) > dailyMax && (
+                          <span style={{ color: "#22c55e", fontWeight: 600 }}>+{(r.score ?? 0) - dailyMax} بونص</span>
+                        )}
                       </label>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
                         <span>الغرامات:</span>
