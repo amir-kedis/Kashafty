@@ -175,7 +175,8 @@ async function getUnitAttendance(
     baseName,
     suffixName,
     all,
-  } = req.query;
+    committee,
+  } = req.query as any;
   const weekNumber = parseInt(weekNumberStr);
 
   let termNumber = termNumberStr ? parseInt(termNumberStr) : undefined;
@@ -187,7 +188,10 @@ async function getUnitAttendance(
   }
 
   let whereClause: any = {};
-  if (baseName) {
+  if (committee) {
+    // Committees (e.g. لجنة الميديا, المقر) have no sector
+    whereClause = { committee: String(committee) };
+  } else if (baseName) {
     whereClause = {
       rSectorBaseName: baseName,
       rSectorSuffixName: suffixName ?? "",

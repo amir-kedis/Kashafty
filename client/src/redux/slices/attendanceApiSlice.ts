@@ -27,6 +27,7 @@ interface GetUnitAttendanceArgs {
   baseName?: string;
   suffixName?: string;
   all?: boolean;
+  committee?: string;
 }
 
 interface UpsertUnitAttendanceArgs {

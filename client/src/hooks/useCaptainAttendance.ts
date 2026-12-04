@@ -16,13 +16,22 @@ export const useCaptainAttendance = (
   const user: { captainId: number; type?: string } = useAuthUser();
   const isGeneral = user?.type === "general";
 
+  const committee = selectedSectorKey?.startsWith("__COMMITTEE__|||")
+    ? selectedSectorKey.split("|||")[1]
+    : "";
   const [baseName, suffixName = ""] =
-    selectedSectorKey && selectedSectorKey !== "__ALL__"
+    selectedSectorKey && selectedSectorKey !== "__ALL__" && !committee
       ? selectedSectorKey.split("|||")
       : ["", ""];
 
   const queryArgs = isGeneral
-    ? selectedSectorKey === "__ALL__"
+    ? committee
+      ? {
+          committee,
+          weekNumber: parseInt(chosenWeek),
+          termNumber: termNumber ? parseInt(termNumber) : undefined,
+        }
+      : selectedSectorKey === "__ALL__"
       ? {
           all: true,
           weekNumber: parseInt(chosenWeek),

@@ -10,6 +10,7 @@ import Button from "../components/common/Button";
 
 import { useCaptainAttendance } from "../hooks/useCaptainAttendance";
 import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
+import { useGetCaptainsQuery } from "../redux/slices/captainsApiSlice";
 import AttendanceInfo from "../components/molecules/AttendanceInfo";
 import Table from "../components/molecules/Table";
 
@@ -28,6 +29,12 @@ const CaptainAttendancePage = (props: Props) => {
   const { data: sectorsData } = useGetSectorsQuery({}, { skip: !isGeneral });
   const sectors: { baseName: string; suffixName: string }[] =
     sectorsData?.body || [];
+
+  // Committees (لجنة الميديا، المقر...) have no sector, so list them separately
+  const { data: captainsData } = useGetCaptainsQuery({}, { skip: !isGeneral });
+  const committees: string[] = Array.from(
+    new Set(((captainsData?.body as any[]) || []).map((c) => c.committee).filter(Boolean)),
+  ).sort() as string[];
 
   const {
     attendance,
@@ -54,6 +61,7 @@ const CaptainAttendancePage = (props: Props) => {
               label="اختر القطاع"
               data={[
                 { sectorAllName: "كل القادة", sectorKey: "__ALL__" },
+                ...committees.map((c) => ({ sectorAllName: c, sectorKey: `__COMMITTEE__|||${c}` })),
                 ...sectors.map((sector) => ({
                   ...sector,
                   sectorAllName: sector.suffixName
