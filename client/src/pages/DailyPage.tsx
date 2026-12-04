@@ -66,6 +66,12 @@ export default function DailyPage() {
   );
   const [patrolFilter, setPatrolFilter] = useState("");
   const visible = rows.filter((r) => !patrolFilter || r.patrol === patrolFilter);
+  // "All patrols": one block per patrol (boys then girls inside each), then scouts with no patrol
+  const patrolGroups: [string, Row[]][] = patrolFilter
+    ? [[patrolFilter, visible]]
+    : [...patrols, ""]
+        .map((p) => [p, visible.filter((r) => (r.patrol || "") === p)] as [string, Row[]])
+        .filter(([, list]) => list.length);
 
   const defaultScore = (s: Status) => (s === "attended" ? dailyMax : s === "execused" ? excusedDefault : 0);
   const maxFor = (s: Row["status"]) => (s === "attended" ? dailyMax : s === "absent" || !s ? 0 : excusedDefault);
@@ -184,7 +190,13 @@ export default function DailyPage() {
 
           {/* Scouts */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
-            {withGenderHeadings(visible, (r) => {
+            {patrolGroups.flatMap(([patrol, list]) => [
+              patrolGroups.length > 1 ? (
+                <h5 key={`patrol-${patrol}`} style={{ margin: "1.2rem 0 0", paddingBottom: "0.3rem", borderBottom: "2px solid #7c3aed" }}>
+                  {patrol || "بدون رهط"} ({list.length})
+                </h5>
+              ) : null,
+              ...withGenderHeadings(list, (r) => {
               const locked = r.status === "termExecused";
               return (
                 <div key={r.scoutId} style={{ ...card, borderColor: r.status ? STATUS_COLOR[(r.status === "termExecused" ? "execused" : r.status) as Status] : "#374151" }}>
@@ -283,7 +295,8 @@ export default function DailyPage() {
                   )}
                 </div>
               );
-            })}
+            }, (title, key) => <h6 key={`${patrol}-${key}`} style={{ margin: "0.8rem 0 0.2rem", color: "#a78bfa" }}>{title}</h6>),
+            ])}
             {!visible.length && <p>مفيش كشافة.</p>}
           </div>
 
