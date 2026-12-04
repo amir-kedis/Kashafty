@@ -161,13 +161,6 @@ const cronController = {
       return acc;
     }, {});
 
-    // Get all general captains
-    const generalCaptains = await prisma.captain.findMany({
-      where: {
-        type: "general",
-      },
-    });
-
     // For each sector, create and send notifications
     let totalNotificationsSent = 0;
     
@@ -177,20 +170,9 @@ const cronController = {
       // Get sector captains
       const sectorCaptains = await prisma.captain.findMany({
         where: {
-          type: "regular",
           rSectorBaseName: sector.sectorBaseName,
           rSectorSuffixName: sector.sectorSuffixName,
-        },
-      });
-
-      // Get unit captain of the sector
-      const unitCaptainOfSector = await prisma.sector.findFirst({
-        where: {
-          baseName: sector.sectorBaseName,
-          suffixName: sector.sectorSuffixName,
-        },
-        include: {
-          Captain_Sector_unitCaptainIdToCaptain: true,
+          archived: false,
         },
       });
 
@@ -209,19 +191,9 @@ const cronController = {
       `;
       
       // Create notifications array
-      const notifications = [];
+      const notifications: any[] = [];
 
-      // Add notifications for general captains
-      generalCaptains.forEach((captain) => {
-        notifications.push({
-          captainId: captain.captainId,
-          title,
-          message,
-          type: NotificationType.attendance,
-          status: NotificationStatus.UNREAD,
-        });
-      });
-
+      // Only the sector's own captains get this (follow-up list for their scouts)
       // Add notifications for sector captains
       sectorCaptains.forEach((captain) => {
         notifications.push({
@@ -233,16 +205,6 @@ const cronController = {
         });
       });
 
-      // Add notification for unit captain if exists
-      if (unitCaptainOfSector?.unitCaptainId) {
-        notifications.push({
-          captainId: unitCaptainOfSector.unitCaptainId,
-          title,
-          message,
-          type: NotificationType.attendance,
-          status: NotificationStatus.UNREAD,
-        });
-      }
 
       // Create notifications in database
       if (notifications.length > 0) {
@@ -260,194 +222,11 @@ const cronController = {
   }),
 
   sendCaptainsAbsenceNotification: asyncDec(async (_req: Request, res: Response) => {
-    // Get current term
-    const curTerm = await prisma.term.findFirst({
-      orderBy: {
-        termNumber: "desc",
-      },
-      include: {
-        Week: {
-          include: {
-            ScoutAttendance: true,
-          },
-        },
-      },
-    });
-
-    if (!curTerm) {
-      throw new AppError(404, "No current term found", "لم يتم العثور على فترة حالية");
-    }
-
-    // Get current week
-    const today = new Date();
-    const currentWeek = await prisma.week.findFirst({
-      where: {
-        termNumber: curTerm.termNumber,
-        startDate: {
-          lte: today,
-        },
-      },
-      orderBy: {
-        weekNumber: "desc",
-      },
-    });
-
-    if (!currentWeek) {
-      throw new AppError(404, "No current week found", "لم يتم العثور على أسبوع حالي");
-    }
-
-    // Get captains with attendance data
-    const attendanceRates = await prisma.captain.findMany({
-      include: {
-        CaptainAttendance: {
-          where: {
-            Week: {
-              termNumber: curTerm.termNumber,
-            },
-          },
-        },
-      },
-    });
-
-    // Filter captains with low attendance
-    const captainsToNotify = attendanceRates.filter((captain) => {
-      const totalDays = captain.CaptainAttendance.length;
-      if (totalDays === 0) return false;
-      
-      const totalAttendance = captain.CaptainAttendance.filter(
-        (attendance) => attendance.attendanceStatus === "attended",
-      ).length;
-      const attendanceRate = totalAttendance / totalDays;
-
-      return attendanceRate < 0.5;
-    });
-
-    // Group captains by sector
-    const captainsBySector = captainsToNotify.reduce<Record<string, any>>((acc, captain) => {
-      if (!captain.rSectorBaseName || !captain.rSectorSuffixName) return acc;
-      
-      const sectorKey = `${captain.rSectorBaseName}_${captain.rSectorSuffixName}`;
-      if (!acc[sectorKey]) {
-        acc[sectorKey] = {
-          sectorBaseName: captain.rSectorBaseName,
-          sectorSuffixName: captain.rSectorSuffixName,
-          captains: [],
-        };
-      }
-      acc[sectorKey].captains.push(captain);
-      return acc;
-    }, {});
-
-    // Get general captains
-    const generalCaptains = await prisma.captain.findMany({
-      where: {
-        type: "general",
-      },
-    });
-
-    // For each sector, create notifications
-    let totalNotificationsSent = 0;
-    
-    for (const sectorKey in captainsBySector) {
-      const sector = captainsBySector[sectorKey];
-      
-      // Get unit captain of the sector
-      const unitCaptainOfSector = await prisma.sector.findFirst({
-        where: {
-          baseName: sector.sectorBaseName,
-          suffixName: sector.sectorSuffixName,
-        },
-      });
-
-      // Format captain names for the message
-      const captainNames = sector.captains.map((captain: any) => 
-        `${captain.firstName} ${captain.middleName}`
-      ).join("، ");
-      
-      // Create notification message
-      const title = `غياب قادة قطاع ${sector.sectorBaseName} ${sector.sectorSuffixName}`;
-      const message = `
-        الأسبوع ${currentWeek.weekNumber} - الفترة ${curTerm.termNumber} (${curTerm.termName || ""})
-        
-        القادة التالية تخطى غيابهم الـ 50%:
-        ${captainNames}
-        
-        عدد القادة: ${sector.captains.length}
-      `;
-      
-      // Create notifications array
-      const notifications = [];
-
-      // Add notifications for general captains
-      generalCaptains.forEach((captain) => {
-        notifications.push({
-          captainId: captain.captainId,
-          title,
-          message,
-          type: NotificationType.attendance,
-          status: NotificationStatus.UNREAD,
-        });
-      });
-
-      // Add notification for unit captain if exists
-      if (unitCaptainOfSector?.unitCaptainId) {
-        notifications.push({
-          captainId: unitCaptainOfSector.unitCaptainId,
-          title,
-          message,
-          type: NotificationType.attendance,
-          status: NotificationStatus.UNREAD,
-        });
-      }
-
-      // Create notifications in database
-      if (notifications.length > 0) {
-        const result = await prisma.notification.createMany({
-          data: notifications,
-        });
-        totalNotificationsSent += result.count;
-      }
-    }
-
-    // Handle captains without sectors
-    const captainsWithoutSector = captainsToNotify.filter(
-      captain => !captain.rSectorBaseName || !captain.rSectorSuffixName
-    );
-    
-    if (captainsWithoutSector.length > 0) {
-      const captainNames = captainsWithoutSector.map(captain => 
-        `${captain.firstName} ${captain.middleName}`
-      ).join("، ");
-      
-      const title = "غياب قادة بدون قطاع";
-      const message = `
-        الأسبوع ${currentWeek.weekNumber} - الفترة ${curTerm.termNumber} (${curTerm.termName || ""})
-        
-        القادة التالية تخطى غيابهم الـ 50%:
-        ${captainNames}
-        
-        عدد القادة: ${captainsWithoutSector.length}
-      `;
-      
-      const notifications = generalCaptains.map(captain => ({
-        captainId: captain.captainId,
-        title,
-        message,
-        type: NotificationType.attendance,
-        status: NotificationStatus.UNREAD,
-      }));
-      
-      if (notifications.length > 0) {
-        const result = await prisma.notification.createMany({
-          data: notifications,
-        });
-        totalNotificationsSent += result.count;
-      }
-    }
-
-    return res.status(200).json({ 
-      message: `Sent ${totalNotificationsSent} notifications for ${Object.keys(captainsBySector).length + (captainsWithoutSector?.length > 0 ? 1 : 0)} groups`,
-      arabicMessage: `تم إرسال ${totalNotificationsSent} إشعار لـ ${Object.keys(captainsBySector).length + (captainsWithoutSector?.length > 0 ? 1 : 0)} مجموعة`
+    // Disabled: captain-absence notifications were too many; leadership sees
+    // captain attendance on the captains stats page. The scheduled call stays.
+    return res.status(200).json({
+      message: "Captain absence notifications are disabled",
+      arabicMessage: "إشعارات غياب القادة متوقفة",
     });
   }),
 };
