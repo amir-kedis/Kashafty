@@ -37,6 +37,11 @@ export const campApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: tags,
     }),
     deleteCampHandover: builder.mutation({ query: (id: number) => ({ url: `${URL}/handover/${id}`, method: "DELETE" }), invalidatesTags: tags }),
+    addCampExpense: builder.mutation({
+      query: ({ campId, ...body }: { campId: number; amount: number; date: string; description: string }) => ({ url: `${URL}/${campId}/expense`, method: "POST", body }),
+      invalidatesTags: tags,
+    }),
+    deleteCampExpense: builder.mutation({ query: (id: number) => ({ url: `${URL}/expense/${id}`, method: "DELETE" }), invalidatesTags: tags }),
     confirmCampHandover: builder.mutation({ query: (id: number) => ({ url: `${URL}/handover/${id}/confirm`, method: "POST" }), invalidatesTags: tags }),
   }),
 });
@@ -57,4 +62,6 @@ export const {
   useAddCampHandoverMutation,
   useDeleteCampHandoverMutation,
   useConfirmCampHandoverMutation,
+  useAddCampExpenseMutation,
+  useDeleteCampExpenseMutation,
 } = campApiSlice;

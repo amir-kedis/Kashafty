@@ -440,6 +440,21 @@ model Camp {
   Participants CampParticipant[]
   Handovers    CampHandover[]
   Prices       CampPrice[]
+  Expenses     CampExpense[]
+}
+
+// Money spent from a camp's treasury
+model CampExpense {
+  id          Int      @id @default(autoincrement())
+  campId      Int
+  amount      Int
+  date        DateTime @db.Date
+  description String   @db.VarChar(255)
+  createdById Int?
+  createdAt   DateTime @default(now())
+  Camp        Camp     @relation(fields: [campId], references: [campId], onDelete: Cascade)
+
+  @@index([campId])
 }
 
 // Price per sector group (أ/ب/ج of a sector always share it); others pay Camp.price

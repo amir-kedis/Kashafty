@@ -8,7 +8,9 @@ import Avatar from "../components/common/Avatar";
 import { withGenderHeadings } from "../hooks/genderGroups";
 import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import {
+  useAddCampExpenseMutation,
   useAddCampHandoverMutation,
+  useDeleteCampExpenseMutation,
   useAddCampParticipantMutation,
   useAddCampPaymentMutation,
   useConfirmCampHandoverMutation,
@@ -470,9 +472,9 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
           <label style={{ display: "grid", gap: "0.25rem" }}>
             استلمها للخزنة
             <select style={campInput} value={toCaptainId} onChange={(e) => setTo(e.target.value)}>
-              <option value="" disabled>اختار القائد العام</option>
+              <option value="" disabled>اختار من القيادة العامة</option>
               {body.generalCaptains.map((c: any) => (
-                <option key={c.captainId} value={c.captainId}>{c.name}{c.committee ? ` (${c.committee})` : ""}</option>
+                <option key={c.captainId} value={c.captainId}>{c.name}</option>
               ))}
             </select>
           </label>
@@ -506,7 +508,7 @@ function SummaryView({ body }: { body: any }) {
           <Stat label="قادة طالعين" value={t.captains} />
           <Stat label="المطلوب" value={money(t.expected)} />
           <Stat label="اتجمع" value={money(t.collected)} color="#22c55e" />
-          <Stat label="في خزنة المعسكر" value={money(t.received)} color="#22c55e" />
+          <Stat label="في خزنة المعسكر" value={money(t.balance)} color="#22c55e" />
           {t.pending > 0 && <Stat label="مستني تأكيد" value={money(t.pending)} color="#f59e0b" />}
           <Stat label="لسه مع القطاعات" value={money(t.holding)} color={t.holding > 0 ? "#f59e0b" : undefined} />
           <Stat label="لسه على الأفراد" value={money(t.owed)} color={t.owed > 0 ? "#f87171" : undefined} />
@@ -560,8 +562,13 @@ function SummaryView({ body }: { body: any }) {
 
       <div style={campBox}>
         <h4 style={{ marginBottom: "0.75rem" }}>خزنة المعسكر</h4>
-        <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#22c55e", marginBottom: "0.75rem" }}>{money(t.received)}</div>
-        {!body.receivers.length && <p>الخزنة فاضية لسه.</p>}
+        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+          <Stat label="الرصيد" value={money(t.balance)} color="#22c55e" />
+          <Stat label="دخل الخزنة" value={money(t.received)} />
+          <Stat label="المصاريف" value={money(t.expenses)} color={t.expenses ? "#f87171" : undefined} />
+        </div>
+        <ExpensesPanel body={body} />
+        {!body.receivers.length && <p>محدش سلّم فلوس للخزنة لسه.</p>}
         {body.receivers.length > 0 && <p style={{ color: "#9ca3af", marginBottom: "0.5rem" }}>مين استلم فلوس للخزنة:</p>}
         {body.receivers.length > 0 && (
           <div style={{ overflowX: "auto" }}>
@@ -619,6 +626,81 @@ function SummaryView({ body }: { body: any }) {
   );
 }
 
+function ExpensesPanel({ body }: { body: any }) {
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(today());
+  const [description, setDescription] = useState("");
+  const [addExpense, { isLoading }] = useAddCampExpenseMutation();
+  const [deleteExpense] = useDeleteCampExpenseMutation();
+  const add = async () => {
+    try {
+      await addExpense({ campId: body.camp.campId, amount: Number(amount), date, description }).unwrap();
+      toast.success("اتسجل المصروف");
+      setAmount("");
+      setDescription("");
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
+  return (
+    <div style={{ marginBottom: "1rem" }}>
+      <h5 style={{ marginBottom: "0.5rem" }}>المصاريف</h5>
+      {body.expenses.length > 0 ? (
+        <div style={{ overflowX: "auto", marginBottom: "0.75rem" }}>
+          <table className="camp-table">
+            <thead><tr><th>التاريخ</th><th>على إيه</th><th>المبلغ</th><th>سجّله</th><th></th></tr></thead>
+            <tbody>
+              {body.expenses.map((e: any) => (
+                <tr key={e.id}>
+                  <td>{fmtDate(e.date)}</td>
+                  <td style={{ whiteSpace: "normal" }}>{e.description}</td>
+                  <td>{money(e.amount)}</td>
+                  <td>{e.by}</td>
+                  <td>
+                    {body.canManageTreasury && (
+                      <button
+                        type="button"
+                        style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer" }}
+                        onClick={() => window.confirm(`مسح مصروف "${e.description}"؟`) && deleteExpense(e.id).unwrap().then(() => toast.success("اتمسح")).catch((er) => toast.error(errMsg(er)))}
+                      >
+                        مسح
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p style={{ color: "#9ca3af" }}>مفيش مصاريف متسجلة.</p>
+      )}
+      {body.canManageTreasury ? (
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "end" }}>
+          <label style={{ display: "grid", gap: "0.25rem", flex: "1 1 220px" }}>
+            على إيه
+            <input style={campInput} placeholder="مثلًا: أتوبيس، أكل، حجز المكان" value={description} onChange={(e) => setDescription(e.target.value)} />
+          </label>
+          <label style={{ display: "grid", gap: "0.25rem" }}>
+            المبلغ
+            <input type="number" min={1} max={body.totals.balance} style={{ ...campInput, width: "7rem" }} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </label>
+          <label style={{ display: "grid", gap: "0.25rem" }}>
+            التاريخ
+            <input type="date" style={campInput} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <Button type="button" className="Button--danger" disabled={isLoading || !Number(amount) || !description.trim()} onClick={add}>
+            تسجيل مصروف
+          </Button>
+        </div>
+      ) : (
+        <small style={{ color: "#9ca3af" }}>القيادة العامة بس هي اللي تسجل المصاريف.</small>
+      )}
+    </div>
+  );
+}
+
 function CaptainsView({ campId, body }: { campId: number; body: any }) {
   const userInfo: any = useAuthUser();
   const [search, setSearch] = useState("");
@@ -628,14 +710,15 @@ function CaptainsView({ campId, body }: { campId: number; body: any }) {
   if (!body) return <p>جاري التحميل...</p>;
 
   const going = new Set(body.captains.map((c: any) => c.captainId));
-  const generals = body.allCaptains.filter((c: any) => c.type === "general").map((c: any) => ({ captainId: c.captainId, name: c.name }));
+  // Captains pay القيادة العامة directly
+  const generals = body.allCaptains.filter((c: any) => c.leadership).map((c: any) => ({ captainId: c.captainId, name: c.name }));
   const candidates = search.trim()
     ? body.allCaptains.filter((c: any) => !going.has(c.captainId) && c.name.includes(search.trim())).slice(0, 8)
     : [];
 
   return (
     <div style={campBox}>
-      <h4 style={{ marginBottom: "0.75rem" }}>القادة الطالعين (فلوسهم بتدخل خزنة المعسكر على طول، وبيستلمها قائد عام)</h4>
+      <h4 style={{ marginBottom: "0.75rem" }}>القادة الطالعين (فلوسهم بتدخل خزنة المعسكر على طول، وبتستلمها القيادة العامة)</h4>
       {!body.camp.closed && (
         <div style={{ marginBottom: "1rem" }}>
           <input style={{ ...campInput, width: "100%", maxWidth: "360px" }} placeholder="اكتب اسم القائد عشان تضيفه..." value={search} onChange={(e) => setSearch(e.target.value)} />

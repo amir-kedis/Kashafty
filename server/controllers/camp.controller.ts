@@ -10,11 +10,31 @@ import { canManageSector } from "../utils/sectorAccess";
 // registered by general captains, who collect from them directly.
 
 const isGeneral = (c: any) => c?.type === "general";
+// Only القيادة العامة receive money for a camp's treasury and spend from it
+const LEADERSHIP = "القيادة العامة";
+const isLeadership = (c: any) => c?.type === "general" && c?.committee === LEADERSHIP;
+const leadershipWhere = { type: "general" as const, committee: LEADERSHIP, archived: false };
 const fullName = (c: { firstName: string; middleName: string }) => `${c.firstName} ${c.middleName}`.trim();
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 function requireGeneral(req: Request) {
   if (!isGeneral(req.captain)) throw new AppError(403, "General captains only", "الصفحة دي للقادة العامين بس");
+}
+
+function requireLeadership(req: Request) {
+  if (!isLeadership(req.captain)) throw new AppError(403, "القيادة العامة only", "الخزنة للقيادة العامة بس");
+}
+
+// Camp treasury: confirmed sector handovers + captains' payments, minus expenses
+async function treasuryOf(campId: number) {
+  const [handed, fromCaptains, spent] = await Promise.all([
+    prisma.campHandover.aggregate({ where: { campId, confirmedAt: { not: null } }, _sum: { amount: true } }),
+    prisma.campPayment.aggregate({ where: { Participant: { campId, captainId: { not: null } } }, _sum: { amount: true } }),
+    prisma.campExpense.aggregate({ where: { campId }, _sum: { amount: true } }),
+  ]);
+  const received = (handed._sum.amount ?? 0) + (fromCaptains._sum.amount ?? 0);
+  const expenses = spent._sum.amount ?? 0;
+  return { received, expenses, balance: received - expenses };
 }
 
 function toInt(v: unknown, field: string, { min = 0, required = true } = {}) {
@@ -110,7 +130,7 @@ async function listCamps(req: Request, res: Response) {
     orderBy: [{ closed: "asc" }, { createdAt: "desc" }],
     include: { _count: { select: { Participants: true } }, Prices: { orderBy: { baseName: "asc" } } },
   });
-  // Camp treasury = sectors' confirmed handovers + captains' payments (general captains collect those)
+  // Treasury balance = sectors' confirmed handovers + captains' payments - expenses
   const [handed, fromCaptains] = await Promise.all([
     prisma.campHandover.groupBy({ by: ["campId"], where: { confirmedAt: { not: null } }, _sum: { amount: true } }),
     prisma.campPayment.findMany({ where: { Participant: { captainId: { not: null } } }, select: { amount: true, Participant: { select: { campId: true } } } }),
@@ -118,6 +138,8 @@ async function listCamps(req: Request, res: Response) {
   const treasury = new Map<number, number>();
   for (const h of handed) treasury.set(h.campId, (treasury.get(h.campId) ?? 0) + (h._sum.amount ?? 0));
   for (const x of fromCaptains) treasury.set(x.Participant.campId, (treasury.get(x.Participant.campId) ?? 0) + x.amount);
+  for (const e of await prisma.campExpense.groupBy({ by: ["campId"], _sum: { amount: true } }))
+    treasury.set(e.campId, (treasury.get(e.campId) ?? 0) - (e._sum.amount ?? 0));
   const pendingForMe = isGeneral(req.captain)
     ? await prisma.campHandover.count({ where: { toCaptainId: req.captain!.captainId, confirmedAt: null } })
     : 0;
@@ -232,7 +254,7 @@ async function getSectorCamp(req: Request, res: Response) {
     }),
     prisma.sector.findUnique({ where: { baseName_suffixName: { baseName, suffixName } } }),
     prisma.captain.findMany({
-      where: { type: "general", archived: false },
+      where: leadershipWhere,
       select: { captainId: true, firstName: true, middleName: true, committee: true },
       orderBy: { firstName: "asc" },
     }),
@@ -385,8 +407,8 @@ async function addPayment(req: Request, res: Response) {
   const receivedById = toInt(req.body?.receivedById, "القائد المستلم", { min: 1 })!;
   const receiver = await prisma.captain.findUnique({ where: { captainId: receivedById } });
   if (!receiver) throw new AppError(404, "Captain not found", "القائد المستلم غير موجود");
-  if (p.captainId && receiver.type !== "general") {
-    throw new AppError(400, "Captains pay general captains", "فلوس القادة بيستلمها قائد عام");
+  if (p.captainId && !isLeadership(receiver)) {
+    throw new AppError(400, "Captains pay القيادة العامة", "فلوس القادة بيستلمها حد من القيادة العامة");
   }
   const remaining = Math.max(0, priceFor(p.Camp, p.captainId ? null : p.sectorBaseName) - p.discount) - sum(p.Payments.map((x) => x.amount));
   if (amount > remaining) throw new AppError(400, "More than remaining", `المتبقي عليه ${remaining} بس`);
@@ -406,8 +428,10 @@ async function deletePayment(req: Request, res: Response) {
     // The sector can't end up having handed over more than it collected
     const t = await sectorTotals(p.campId, p.Camp, p.sectorBaseName ?? "", p.sectorSuffixName ?? "");
     if (t.holding - payment.amount < 0) {
-      throw new AppError(400, "Already handed over", "الفلوس دي اتسلمت للقادة العامين خلاص، مينفعش تتمسح");
+      throw new AppError(400, "Already handed over", "الفلوس دي اتسلمت لخزنة المعسكر خلاص، مينفعش تتمسح");
     }
+  } else if ((await treasuryOf(p.campId)).balance - payment.amount < 0) {
+    throw new AppError(400, "Already spent", "الفلوس دي اتصرفت من الخزنة، مينفعش تتمسح");
   }
   await prisma.campPayment.delete({ where: { id: payment.id } });
   res.status(200).json({ message: "Deleted" });
@@ -422,7 +446,7 @@ async function addHandover(req: Request, res: Response) {
   const amount = toInt(req.body?.amount, "المبلغ", { min: 1 })!;
   const date = toDate(req.body?.date, "date")!;
   const to = await prisma.captain.findUnique({ where: { captainId: parseInt(req.body?.toCaptainId) } });
-  if (!to || to.type !== "general") throw new AppError(400, "Choose a general captain", "اختار قائد عام");
+  if (!to || !isLeadership(to)) throw new AppError(400, "Choose someone from القيادة العامة", "اختار حد من القيادة العامة");
   const t = await sectorTotals(camp.campId, camp, baseName, suffixName);
   if (amount > t.holding) throw new AppError(400, "More than the sector holds", `اللي مع القطاع ${t.holding} بس`);
   const h = await prisma.campHandover.create({
@@ -456,16 +480,19 @@ async function confirmHandover(req: Request, res: Response) {
 async function getSummary(req: Request, res: Response) {
   requireGeneral(req);
   const camp = await loadCamp(parseInt(req.params.campId));
-  const [participants, handovers, sectors, generals] = await Promise.all([
+  const [participants, handovers, sectors, generals, expenses] = await Promise.all([
     prisma.campParticipant.findMany({ where: { campId: camp.campId }, include: { Payments: { orderBy: { date: "asc" } } }, orderBy: { name: "asc" } }),
     prisma.campHandover.findMany({ where: { campId: camp.campId }, orderBy: { date: "asc" } }),
     prisma.sector.findMany({ where: { archived: false }, select: { baseName: true, suffixName: true } }),
-    prisma.captain.findMany({ where: { archived: false }, select: { captainId: true, firstName: true, middleName: true, lastName: true, type: true }, orderBy: { firstName: "asc" } }),
+    prisma.captain.findMany({ where: { archived: false }, select: { captainId: true, firstName: true, middleName: true, lastName: true, type: true, committee: true }, orderBy: { firstName: "asc" } }),
+    prisma.campExpense.findMany({ where: { campId: camp.campId }, orderBy: [{ date: "asc" }, { id: "asc" }] }),
   ]);
   const names = await captainNames([
     ...participants.flatMap((p) => p.Payments.map((x) => x.receivedById)),
     ...handovers.flatMap((h) => [h.fromCaptainId, h.toCaptainId]),
+    ...expenses.map((e) => e.createdById ?? 0),
   ]);
+  const spent = sum(expenses.map((e) => e.amount));
   const due = (p: { discount: number; captainId: number | null; sectorBaseName: string | null }) =>
     Math.max(0, priceFor(camp, p.captainId ? null : p.sectorBaseName) - p.discount);
   const paidOf = (p: (typeof participants)[number]) => sum(p.Payments.map((x) => x.amount));
@@ -547,13 +574,22 @@ async function getSummary(req: Request, res: Response) {
         captains: captainRows.length,
         expected: tot("expected") + sum(captainRows.map((r) => r.due)),
         collected: tot("collected") + captainsPaid,
-        // Money that reached general captains: confirmed handovers + captains' payments
+        // Money that reached the treasury: confirmed handovers + captains' payments
         received: tot("handedConfirmed") + captainsPaid,
+        expenses: spent,
+        balance: tot("handedConfirmed") + captainsPaid - spent,
         pending: tot("handedPending"),
         holding: tot("holding"),
         owed: tot("owed") + sum(captainRows.map((r) => r.remaining)),
       },
-      allCaptains: generals.map((c) => ({ captainId: c.captainId, name: `${c.firstName} ${c.middleName} ${c.lastName}`.trim(), type: c.type })),
+      expenses: expenses.map((e) => ({ id: e.id, amount: e.amount, date: e.date, description: e.description, by: e.createdById ? names[e.createdById] ?? "—" : "—" })),
+      canManageTreasury: isLeadership(req.captain),
+      allCaptains: generals.map((c) => ({
+        captainId: c.captainId,
+        name: `${c.firstName} ${c.middleName} ${c.lastName}`.trim(),
+        type: c.type,
+        leadership: isLeadership(c),
+      })),
     },
   });
 }
@@ -595,7 +631,32 @@ async function getMyReceipts(req: Request, res: Response) {
   });
 }
 
+// @route POST /api/camp/:campId/expense  { amount, date, description }   (القيادة العامة)
+async function addExpense(req: Request, res: Response) {
+  requireLeadership(req);
+  const camp = await loadCamp(parseInt(req.params.campId));
+  const amount = toInt(req.body?.amount, "المبلغ", { min: 1 })!;
+  const date = toDate(req.body?.date, "date")!;
+  const description = String(req.body?.description ?? "").trim().slice(0, 255);
+  if (!description) throw new AppError(400, "Description is required", "اكتب المصروف ده كان على إيه");
+  const { balance } = await treasuryOf(camp.campId);
+  if (amount > balance) throw new AppError(400, "More than the treasury has", `اللي في الخزنة ${balance} بس`);
+  const e = await prisma.campExpense.create({ data: { campId: camp.campId, amount, date, description, createdById: req.captain!.captainId } });
+  res.status(201).json({ message: "Added", body: e });
+}
+
+// @route DELETE /api/camp/expense/:id   (القيادة العامة)
+async function deleteExpense(req: Request, res: Response) {
+  requireLeadership(req);
+  const e = await prisma.campExpense.findUnique({ where: { id: parseInt(req.params.id) } });
+  if (!e) throw new AppError(404, "Not found", "غير موجود");
+  await prisma.campExpense.delete({ where: { id: e.id } });
+  res.status(200).json({ message: "Deleted" });
+}
+
 const campController = {
+  addExpense: asyncDec(addExpense),
+  deleteExpense: asyncDec(deleteExpense),
   listCamps: asyncDec(listCamps),
   createCamp: asyncDec(createCamp),
   updateCamp: asyncDec(updateCamp),
