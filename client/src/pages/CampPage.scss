@@ -1,0 +1,32 @@
+// Tables on the camp pages: spaced columns, one line per cell, scroll on small screens
+.camp-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: max-content;
+
+  th,
+  td {
+    text-align: right;
+    padding: 0.55rem 0.75rem;
+    white-space: nowrap;
+  }
+
+  thead tr {
+    border-bottom: 2px solid #650da6;
+  }
+
+  th {
+    font-weight: 600;
+    color: #c4b5fd;
+    font-size: 0.95rem;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #1f2937;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    border-top: 2px solid #650da6;
+  }
+}

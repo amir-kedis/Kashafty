@@ -6,7 +6,7 @@ import { canManageSector } from "../utils/sectorAccess";
 
 // Camps: general captains create them. Sector captains choose which scouts go,
 // record what each scout paid (and to which captain), then hand the sector's
-// money to a general captain, who confirms receiving it. Captains who go are
+// money to the camp treasury through a general captain, who confirms receiving it. Captains who go are
 // registered by general captains, who collect from them directly.
 
 const isGeneral = (c: any) => c?.type === "general";
@@ -110,6 +110,14 @@ async function listCamps(req: Request, res: Response) {
     orderBy: [{ closed: "asc" }, { createdAt: "desc" }],
     include: { _count: { select: { Participants: true } }, Prices: { orderBy: { baseName: "asc" } } },
   });
+  // Camp treasury = sectors' confirmed handovers + captains' payments (general captains collect those)
+  const [handed, fromCaptains] = await Promise.all([
+    prisma.campHandover.groupBy({ by: ["campId"], where: { confirmedAt: { not: null } }, _sum: { amount: true } }),
+    prisma.campPayment.findMany({ where: { Participant: { captainId: { not: null } } }, select: { amount: true, Participant: { select: { campId: true } } } }),
+  ]);
+  const treasury = new Map<number, number>();
+  for (const h of handed) treasury.set(h.campId, (treasury.get(h.campId) ?? 0) + (h._sum.amount ?? 0));
+  for (const x of fromCaptains) treasury.set(x.Participant.campId, (treasury.get(x.Participant.campId) ?? 0) + x.amount);
   const pendingForMe = isGeneral(req.captain)
     ? await prisma.campHandover.count({ where: { toCaptainId: req.captain!.captainId, confirmedAt: null } })
     : 0;
@@ -117,7 +125,12 @@ async function listCamps(req: Request, res: Response) {
     message: "Successful retrieval",
     body: {
       pendingForMe,
-      camps: camps.map(({ _count, ...c }) => ({ ...c, participants: _count.Participants })),
+      camps: camps.map(({ _count, ...c }) => ({
+        ...c,
+        participants: _count.Participants,
+        // Only general captains see money totals in the list
+        treasury: isGeneral(req.captain) ? treasury.get(c.campId) ?? 0 : undefined,
+      })),
     },
   });
 }

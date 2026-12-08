@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
+import "./CampPage.scss";
 import PageTitle from "../components/common/PageTitle";
 import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import Button from "../components/common/Button";
@@ -184,6 +185,7 @@ export default function CampsPage() {
             <div style={{ display: "flex", gap: "1.25rem" }}>
               <span>السعر: <strong>{priceLabel(c)}</strong></span>
               <span>المشتركين: <strong>{c.participants}</strong></span>
+              {c.treasury !== undefined && <span>الخزنة: <strong style={{ color: "#22c55e" }}>{money(c.treasury)}</strong></span>}
             </div>
           </Link>
         ))}
@@ -206,7 +208,7 @@ function MyReceipts() {
 
   return (
     <div style={{ ...campBox, borderColor: pending.length ? "#f59e0b" : "#374151" }}>
-      <h4 style={{ marginBottom: "0.75rem" }}>فلوس المعسكرات اللي استلمتها</h4>
+      <h4 style={{ marginBottom: "0.75rem" }}>فلوس استلمتها لخزنة المعسكرات</h4>
       <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
         <span>استلمت من القطاعات: <strong style={{ color: "#22c55e" }}>{money(body.totals.confirmed)}</strong></span>
         <span>من القادة: <strong style={{ color: "#22c55e" }}>{money(body.totals.fromCaptains)}</strong></span>
@@ -216,7 +218,7 @@ function MyReceipts() {
       {pending.map((h: any) => (
         <div key={h.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", padding: "0.6rem", background: "#292524", borderRadius: "8px", marginBottom: "0.5rem" }}>
           <span>
-            <strong>{h.from}</strong> ({h.sector}) بيقول إنه سلّمك <strong>{money(h.amount)}</strong> يوم {fmtDate(h.date)} — {h.camp}
+            <strong>{h.from}</strong> ({h.sector}) بيقول إنه سلّمك <strong>{money(h.amount)}</strong> لخزنة {h.camp} يوم {fmtDate(h.date)}
           </span>
           <div style={{ display: "flex", gap: "0.4rem" }}>
             <Button type="button" className="Button--success" disabled={confirming} onClick={() => confirm(h.id).unwrap().then(() => toast.success("تم تأكيد الاستلام")).catch((e) => toast.error(errMsg(e)))}>
@@ -241,7 +243,7 @@ function MyReceipts() {
       )}
       {showAll && (
         <div style={{ overflowX: "auto", marginTop: "0.5rem" }}>
-          <table className="simple-table-for-checkboxes">
+          <table className="camp-table">
             <thead>
               <tr><th>التاريخ</th><th>المعسكر</th><th>من</th><th>المبلغ</th></tr>
             </thead>

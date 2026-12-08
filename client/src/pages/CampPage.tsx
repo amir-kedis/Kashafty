@@ -293,7 +293,7 @@ function SectorBody({ body, campId, baseName, suffixName }: { body: any; campId:
           <Stat label="الطالعين" value={t.count} />
           <Stat label="المطلوب من الكشافة" value={money(t.expected)} />
           <Stat label="اتجمع" value={money(t.collected)} color="#22c55e" />
-          <Stat label="اتسلم للقادة العامين" value={money(t.handedConfirmed)} color="#22c55e" />
+          <Stat label="اتسلم لخزنة المعسكر" value={money(t.handedConfirmed)} color="#22c55e" />
           {t.handedPending > 0 && <Stat label="مستني تأكيد الاستلام" value={money(t.handedPending)} color="#f59e0b" />}
           <Stat label="لسه مع القطاع" value={money(t.holding)} color={t.holding > 0 ? "#f59e0b" : undefined} />
           <Stat label="لسه على الكشافة" value={money(t.owed)} color={t.owed > 0 ? "#f87171" : undefined} />
@@ -344,7 +344,7 @@ function PaymentsPanel({ participant: p, price, receivers, defaultReceiver }: { 
     <div style={{ marginTop: "0.6rem", padding: "0.75rem", borderRadius: "8px", background: "#111827", display: "grid", gap: "0.75rem" }}>
       {p.payments.length > 0 && (
         <div style={{ overflowX: "auto" }}>
-          <table className="simple-table-for-checkboxes">
+          <table className="camp-table">
             <thead><tr><th>التاريخ</th><th>المبلغ</th><th>استلمها</th><th></th></tr></thead>
             <tbody>
               {p.payments.map((x: any) => (
@@ -419,7 +419,7 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
   const submit = async () => {
     try {
       await addHandover({ campId, baseName, suffixName, amount: Number(amount), date, toCaptainId: Number(toCaptainId) }).unwrap();
-      toast.success("اتسجل التسليم، مستني القائد العام يأكد");
+      toast.success("اتسجل التسليم، مستني القائد العام اللي استلم يأكد");
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -427,10 +427,10 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
 
   return (
     <div style={campBox}>
-      <h4 style={{ marginBottom: "0.75rem" }}>تسليم فلوس القطاع للقادة العامين</h4>
+      <h4 style={{ marginBottom: "0.75rem" }}>تسليم فلوس القطاع لخزنة المعسكر</h4>
       {body.handovers.length > 0 && (
         <div style={{ overflowX: "auto", marginBottom: "0.75rem" }}>
-          <table className="simple-table-for-checkboxes">
+          <table className="camp-table">
             <thead><tr><th>التاريخ</th><th>المبلغ</th><th>سلّمه</th><th>استلمه</th><th>الحالة</th><th></th></tr></thead>
             <tbody>
               {body.handovers.map((h: any) => (
@@ -468,7 +468,7 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
             <input type="date" style={campInput} value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <label style={{ display: "grid", gap: "0.25rem" }}>
-            سلّمته لـ
+            استلمها للخزنة
             <select style={campInput} value={toCaptainId} onChange={(e) => setTo(e.target.value)}>
               <option value="" disabled>اختار القائد العام</option>
               {body.generalCaptains.map((c: any) => (
@@ -506,7 +506,7 @@ function SummaryView({ body }: { body: any }) {
           <Stat label="قادة طالعين" value={t.captains} />
           <Stat label="المطلوب" value={money(t.expected)} />
           <Stat label="اتجمع" value={money(t.collected)} color="#22c55e" />
-          <Stat label="وصل للقادة العامين" value={money(t.received)} color="#22c55e" />
+          <Stat label="في خزنة المعسكر" value={money(t.received)} color="#22c55e" />
           {t.pending > 0 && <Stat label="مستني تأكيد" value={money(t.pending)} color="#f59e0b" />}
           <Stat label="لسه مع القطاعات" value={money(t.holding)} color={t.holding > 0 ? "#f59e0b" : undefined} />
           <Stat label="لسه على الأفراد" value={money(t.owed)} color={t.owed > 0 ? "#f87171" : undefined} />
@@ -522,9 +522,9 @@ function SummaryView({ body }: { body: any }) {
           </label>
         </div>
         <div style={{ overflowX: "auto" }}>
-          <table className="simple-table-for-checkboxes">
+          <table className="camp-table">
             <thead>
-              <tr><th>القطاع</th><th>السعر</th><th>الطالعين</th><th>المطلوب</th><th>اتجمع</th><th>اتسلم</th><th>مستني تأكيد</th><th>لسه مع القطاع</th><th>لسه على الكشافة</th></tr>
+              <tr><th>القطاع</th><th>السعر</th><th>الطالعين</th><th>المطلوب</th><th>اتجمع</th><th>اتسلم للخزنة</th><th>مستني تأكيد</th><th>لسه مع القطاع</th><th>لسه على الكشافة</th></tr>
             </thead>
             <tbody>
               {sectors.map((s: any) => (
@@ -542,16 +542,30 @@ function SummaryView({ body }: { body: any }) {
               ))}
               {!sectors.length && <tr><td colSpan={9}>مفيش قطاع سجل لسه.</td></tr>}
             </tbody>
+            {sectors.length > 1 && (
+              <tfoot>
+                <tr>
+                  <td>المجموع</td>
+                  <td></td>
+                  {(["count", "expected", "collected", "handedConfirmed", "handedPending", "holding", "owed"] as const).map((k) => {
+                    const v = sectors.reduce((n: number, s: any) => n + (s[k] || 0), 0);
+                    return <td key={k}>{k === "count" ? v : money(v)}</td>;
+                  })}
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>
 
       <div style={campBox}>
-        <h4 style={{ marginBottom: "0.75rem" }}>القادة العامين استلموا قد إيه</h4>
-        {!body.receivers.length && <p>محدش استلم حاجة لسه.</p>}
+        <h4 style={{ marginBottom: "0.75rem" }}>خزنة المعسكر</h4>
+        <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#22c55e", marginBottom: "0.75rem" }}>{money(t.received)}</div>
+        {!body.receivers.length && <p>الخزنة فاضية لسه.</p>}
+        {body.receivers.length > 0 && <p style={{ color: "#9ca3af", marginBottom: "0.5rem" }}>مين استلم فلوس للخزنة:</p>}
         {body.receivers.length > 0 && (
           <div style={{ overflowX: "auto" }}>
-            <table className="simple-table-for-checkboxes">
+            <table className="camp-table">
               <thead><tr><th>القائد</th><th>من القطاعات</th><th>من القادة</th><th>الإجمالي</th><th>مستني تأكيده</th></tr></thead>
               <tbody>
                 {body.receivers.map((r: any) => (
@@ -573,7 +587,7 @@ function SummaryView({ body }: { body: any }) {
         <div style={campBox}>
           <h4 style={{ marginBottom: "0.75rem" }}>كل التسليمات</h4>
           <div style={{ overflowX: "auto" }}>
-            <table className="simple-table-for-checkboxes">
+            <table className="camp-table">
               <thead><tr><th>التاريخ</th><th>القطاع</th><th>المبلغ</th><th>سلّمه</th><th>استلمه</th><th>الحالة</th></tr></thead>
               <tbody>
                 {body.handovers.map((h: any) => (
@@ -621,7 +635,7 @@ function CaptainsView({ campId, body }: { campId: number; body: any }) {
 
   return (
     <div style={campBox}>
-      <h4 style={{ marginBottom: "0.75rem" }}>القادة الطالعين (فلوسهم بتتسلم للقادة العامين على طول)</h4>
+      <h4 style={{ marginBottom: "0.75rem" }}>القادة الطالعين (فلوسهم بتدخل خزنة المعسكر على طول، وبيستلمها قائد عام)</h4>
       {!body.camp.closed && (
         <div style={{ marginBottom: "1rem" }}>
           <input style={{ ...campInput, width: "100%", maxWidth: "360px" }} placeholder="اكتب اسم القائد عشان تضيفه..." value={search} onChange={(e) => setSearch(e.target.value)} />
