@@ -10,6 +10,7 @@ import {
   useConfirmCampHandoverMutation,
   useCreateCampMutation,
   useDeleteCampHandoverMutation,
+  useDeleteCampPaymentMutation,
   useGetCampsQuery,
   useGetMyReceiptsQuery,
 } from "../redux/slices/campApiSlice";
@@ -199,6 +200,14 @@ function MyReceipts() {
   const { data } = useGetMyReceiptsQuery({});
   const [confirm, { isLoading: confirming }] = useConfirmCampHandoverMutation();
   const [reject, { isLoading: rejecting }] = useDeleteCampHandoverMutation();
+  const [deletePayment] = useDeleteCampPaymentMutation();
+  const del = (label: string, run: () => Promise<any>) =>
+    window.confirm(`مسح ${label}؟`) && run().then(() => toast.success("اتمسح")).catch((e) => toast.error(errMsg(e)));
+  const delBtn = (onClick: () => void) => (
+    <button type="button" style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer" }} onClick={onClick}>
+      مسح
+    </button>
+  );
   const [showAll, setShowAll] = useState(false);
   const body = data?.body;
   if (!body) return null;
@@ -245,14 +254,20 @@ function MyReceipts() {
         <div style={{ overflowX: "auto", marginTop: "0.5rem" }}>
           <table className="camp-table">
             <thead>
-              <tr><th>التاريخ</th><th>المعسكر</th><th>من</th><th>المبلغ</th></tr>
+              <tr><th>التاريخ</th><th>المعسكر</th><th>من</th><th>المبلغ</th><th></th></tr>
             </thead>
             <tbody>
               {done.map((h: any) => (
-                <tr key={`h${h.id}`}><td>{fmtDate(h.date)}</td><td>{h.camp}</td><td>{h.from} ({h.sector})</td><td>{money(h.amount)}</td></tr>
+                <tr key={`h${h.id}`}>
+                  <td>{fmtDate(h.date)}</td><td>{h.camp}</td><td>{h.from} ({h.sector})</td><td>{money(h.amount)}</td>
+                  <td>{delBtn(() => del(`استلام ${h.amount} جنيه من ${h.sector} (هيرجع يتحسب إنه مع القطاع)`, () => reject(h.id).unwrap()))}</td>
+                </tr>
               ))}
               {body.captainPayments.map((p: any) => (
-                <tr key={`p${p.id}`}><td>{fmtDate(p.date)}</td><td>{p.camp}</td><td>{p.name} (قائد)</td><td>{money(p.amount)}</td></tr>
+                <tr key={`p${p.id}`}>
+                  <td>{fmtDate(p.date)}</td><td>{p.camp}</td><td>{p.name} (قائد)</td><td>{money(p.amount)}</td>
+                  <td>{delBtn(() => del(`دفعة ${p.amount} جنيه من ${p.name}`, () => deletePayment(p.id).unwrap()))}</td>
+                </tr>
               ))}
             </tbody>
           </table>

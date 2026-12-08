@@ -493,6 +493,7 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
 
 function SummaryView({ body }: { body: any }) {
   const [confirm] = useConfirmCampHandoverMutation();
+  const [deleteHandover] = useDeleteCampHandoverMutation();
   const userInfo: any = useAuthUser();
   const [showEmpty, setShowEmpty] = useState(false);
   if (!body) return <p>جاري التحميل...</p>;
@@ -606,7 +607,21 @@ function SummaryView({ body }: { body: any }) {
                     <td>{h.to}</td>
                     <td>
                       {h.confirmedAt ? (
-                        <span style={{ color: "#22c55e" }}>استلم ✓</span>
+                        <span style={{ color: "#22c55e" }}>
+                          استلم ✓
+                          {h.toCaptainId === userInfo?.captainId && (
+                            <button
+                              type="button"
+                              style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer", marginInlineStart: "0.6rem" }}
+                              onClick={() =>
+                                window.confirm(`مسح استلام ${h.amount} جنيه من ${h.sector}؟ المبلغ هيرجع يتحسب إنه مع القطاع.`) &&
+                                deleteHandover(h.id).unwrap().then(() => toast.success("اتمسح الاستلام")).catch((e) => toast.error(errMsg(e)))
+                              }
+                            >
+                              مسح
+                            </button>
+                          )}
+                        </span>
                       ) : h.toCaptainId === userInfo?.captainId ? (
                         <Button type="button" className="Button--success" onClick={() => confirm(h.id).unwrap().then(() => toast.success("تم تأكيد الاستلام")).catch((e) => toast.error(errMsg(e)))}>
                           استلمت

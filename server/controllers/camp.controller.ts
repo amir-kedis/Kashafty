@@ -455,12 +455,21 @@ async function addHandover(req: Request, res: Response) {
   res.status(201).json({ message: "Added", body: h });
 }
 
-// @route DELETE /api/camp/handover/:id   (sector captains cancel, or the receiver rejects, before confirming)
+// @route DELETE /api/camp/handover/:id
+// Before confirming: sector captains cancel it, or the receiver rejects it.
+// After confirming: only the receiver can delete it (the money goes back to the sector's balance).
 async function deleteHandover(req: Request, res: Response) {
   const h = await prisma.campHandover.findUnique({ where: { id: parseInt(req.params.id) } });
   if (!h) throw new AppError(404, "Not found", "غير موجود");
-  if (h.confirmedAt) throw new AppError(400, "Already confirmed", "التسليم ده اتأكد خلاص، مينفعش يتمسح");
-  if (h.toCaptainId !== req.captain?.captainId) await requireSector(req, h.sectorBaseName, h.sectorSuffixName);
+  const isReceiver = h.toCaptainId === req.captain?.captainId;
+  if (h.confirmedAt) {
+    if (!isReceiver) throw new AppError(400, "Already confirmed", "التسليم ده اتأكد خلاص، اللي استلمه بس هو اللي يقدر يمسحه");
+    if ((await treasuryOf(h.campId)).balance - h.amount < 0) {
+      throw new AppError(400, "Already spent", "الفلوس دي اتصرفت من الخزنة، امسح المصاريف الأول");
+    }
+  } else if (!isReceiver) {
+    await requireSector(req, h.sectorBaseName, h.sectorSuffixName);
+  }
   await prisma.campHandover.delete({ where: { id: h.id } });
   res.status(200).json({ message: "Deleted" });
 }
