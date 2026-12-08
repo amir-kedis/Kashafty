@@ -18,6 +18,7 @@ import disciplineRouter from "./discipline.route";
 import dailyRouter from "./daily.route";
 import scoreRouter from "./score.route";
 import photoRouter from "./photo.route";
+import campRouter from "./camp.route";
 
 const apiRouter = Router();
 
@@ -91,6 +92,11 @@ apiRouter.use(
   "/photo",
   passport.authenticate("jwt", { session: false }),
   photoRouter,
+);
+apiRouter.use(
+  "/camp",
+  passport.authenticate("jwt", { session: false }),
+  campRouter,
 );
 apiRouter.use("/activities", activitiesRouter);
 apiRouter.use("/cron", cronRouter);

@@ -44,6 +44,8 @@ import ScoresPage from "./pages/ScoresPage";
 import BirthdaysPage from "./pages/BirthdaysPage";
 import DisciplinePage from "./pages/DisciplinePage";
 import DailyPage from "./pages/DailyPage";
+import CampsPage from "./pages/CampsPage";
+import CampPage from "./pages/CampPage";
 
 const Routes: React.FC = () => {
   return (
@@ -215,6 +217,22 @@ const Routes: React.FC = () => {
               element={
                 <RequireAuth fallbackPath="/logIn">
                   <DailyPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/camps"
+              element={
+                <RequireAuth fallbackPath="/logIn">
+                  <CampsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/camps/:campId"
+              element={
+                <RequireAuth fallbackPath="/logIn">
+                  <CampPage />
                 </RequireAuth>
               }
             />

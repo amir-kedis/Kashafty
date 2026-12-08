@@ -85,7 +85,7 @@ model Captain {
   Report                                                   Report[]
   Sector_Sector_unitCaptainIdToCaptain                     Sector[]               @relation("Sector_unitCaptainIdToCaptain")
   Session                                                  Session[]
-  photoUpdatedAt                                       DateTime?
+  photoUpdatedAt                                           DateTime?
 }
 
 model CaptainAttendance {
@@ -163,6 +163,7 @@ model Scout {
   patrol             String?              @db.VarChar(100)
   Fines              ScoutFine[]
   photoUpdatedAt     DateTime?
+  CampParticipant    CampParticipant[]
 }
 
 model ScoutAttendance {
@@ -422,4 +423,68 @@ model Photo {
   data      Bytes
   mimeType  String   @db.VarChar(40)
   updatedAt DateTime @default(now()) @updatedAt
+}
+
+// Camps: general captains create them, sector captains pick who goes and
+// collect the money, then hand it over to general captains (who confirm).
+model Camp {
+  campId       Int               @id @default(autoincrement())
+  name         String            @db.VarChar(255)
+  startDate    DateTime?         @db.Date
+  endDate      DateTime?         @db.Date
+  price        Int
+  notes        String?
+  closed       Boolean           @default(false)
+  createdById  Int?
+  createdAt    DateTime          @default(now())
+  Participants CampParticipant[]
+  Handovers    CampHandover[]
+}
+
+// A scout (with the sector that collects for them) or a captain (general captains collect)
+model CampParticipant {
+  id               Int           @id @default(autoincrement())
+  campId           Int
+  scoutId          Int?
+  captainId        Int?
+  name             String        @db.VarChar(255)
+  sectorBaseName   String?       @db.VarChar(255)
+  sectorSuffixName String?       @db.VarChar(255)
+  discount         Int           @default(0)
+  createdAt        DateTime      @default(now())
+  Camp             Camp          @relation(fields: [campId], references: [campId], onDelete: Cascade)
+  Scout            Scout?        @relation(fields: [scoutId], references: [scoutId], onDelete: SetNull)
+  Payments         CampPayment[]
+
+  @@unique([campId, scoutId])
+  @@unique([campId, captainId])
+}
+
+model CampPayment {
+  id            Int             @id @default(autoincrement())
+  participantId Int
+  amount        Int
+  date          DateTime        @db.Date
+  receivedById  Int
+  createdById   Int?
+  createdAt     DateTime        @default(now())
+  Participant   CampParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+}
+
+// Money a sector hands to a general captain; counts once the receiver confirms
+model CampHandover {
+  id               Int       @id @default(autoincrement())
+  campId           Int
+  sectorBaseName   String    @db.VarChar(255)
+  sectorSuffixName String    @db.VarChar(255)
+  amount           Int
+  date             DateTime  @db.Date
+  fromCaptainId    Int
+  toCaptainId      Int
+  confirmedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  Camp             Camp      @relation(fields: [campId], references: [campId], onDelete: Cascade)
+
+  @@index([campId, sectorBaseName, sectorSuffixName])
+  @@index([toCaptainId])
 }
