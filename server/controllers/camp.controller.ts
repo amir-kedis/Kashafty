@@ -35,9 +35,27 @@ function toDate(v: unknown, field: string, required = true) {
 }
 
 async function loadCamp(campId: number) {
-  const camp = await prisma.camp.findUnique({ where: { campId } });
+  const camp = await prisma.camp.findUnique({ where: { campId }, include: { Prices: true } });
   if (!camp) throw new AppError(404, "Camp not found", "المعسكر غير موجود");
   return camp;
+}
+
+// Price for a sector group (or the camp's general price: captains, groups without their own)
+type CampWithPrices = { price: number; Prices: { baseName: string; price: number }[] };
+function priceFor(camp: CampWithPrices, baseName?: string | null) {
+  return camp.Prices.find((x) => x.baseName === baseName)?.price ?? camp.price;
+}
+
+// [{ baseName, price }] from the request; empty = one price for everyone
+function parsePrices(v: unknown) {
+  if (!Array.isArray(v)) return [];
+  const out = new Map<string, number>();
+  for (const x of v) {
+    const baseName = String(x?.baseName ?? "").trim();
+    if (!baseName || x?.price === "" || x?.price == null) continue;
+    out.set(baseName, toInt(x.price, `سعر ${baseName}`)!);
+  }
+  return [...out].map(([baseName, price]) => ({ baseName, price }));
 }
 
 async function requireSector(req: Request, baseName: string, suffixName: string) {
@@ -62,7 +80,8 @@ async function captainNames(ids: number[]) {
 }
 
 // Money totals for one sector of a camp
-async function sectorTotals(campId: number, price: number, baseName: string, suffixName: string) {
+async function sectorTotals(campId: number, camp: CampWithPrices, baseName: string, suffixName: string) {
+  const price = priceFor(camp, baseName);
   const [participants, handovers] = await Promise.all([
     prisma.campParticipant.findMany({
       where: { campId, sectorBaseName: baseName, sectorSuffixName: suffixName, captainId: null },
@@ -89,7 +108,7 @@ async function sectorTotals(campId: number, price: number, baseName: string, suf
 async function listCamps(req: Request, res: Response) {
   const camps = await prisma.camp.findMany({
     orderBy: [{ closed: "asc" }, { createdAt: "desc" }],
-    include: { _count: { select: { Participants: true } } },
+    include: { _count: { select: { Participants: true } }, Prices: { orderBy: { baseName: "asc" } } },
   });
   const pendingForMe = isGeneral(req.captain)
     ? await prisma.campHandover.count({ where: { toCaptainId: req.captain!.captainId, confirmedAt: null } })
@@ -106,7 +125,7 @@ async function listCamps(req: Request, res: Response) {
 // @route POST /api/camp
 async function createCamp(req: Request, res: Response) {
   requireGeneral(req);
-  const { name, startDate, endDate, price, notes } = req.body || {};
+  const { name, startDate, endDate, price, notes, prices } = req.body || {};
   if (!String(name ?? "").trim()) throw new AppError(400, "Name is required", "اسم المعسكر مطلوب");
   const camp = await prisma.camp.create({
     data: {
@@ -116,7 +135,9 @@ async function createCamp(req: Request, res: Response) {
       price: toInt(price, "السعر")!,
       notes: notes ? String(notes).trim() : null,
       createdById: req.captain!.captainId,
+      Prices: { create: parsePrices(prices) },
     },
+    include: { Prices: true },
   });
   res.status(201).json({ message: "Created", body: camp });
 }
@@ -125,7 +146,7 @@ async function createCamp(req: Request, res: Response) {
 async function updateCamp(req: Request, res: Response) {
   requireGeneral(req);
   const camp = await loadCamp(parseInt(req.params.campId));
-  const { name, startDate, endDate, price, notes, closed } = req.body || {};
+  const { name, startDate, endDate, price, notes, closed, prices } = req.body || {};
   const data: any = {};
   if (name !== undefined) {
     if (!String(name).trim()) throw new AppError(400, "Name is required", "اسم المعسكر مطلوب");
@@ -133,21 +154,29 @@ async function updateCamp(req: Request, res: Response) {
   }
   if (startDate !== undefined) data.startDate = toDate(startDate, "startDate", false);
   if (endDate !== undefined) data.endDate = toDate(endDate, "endDate", false);
-  if (price !== undefined) {
-    data.price = toInt(price, "السعر");
+  const newPrices = prices !== undefined ? parsePrices(prices) : undefined;
+  if (price !== undefined) data.price = toInt(price, "السعر");
+  if (price !== undefined || newPrices) {
     // A lower price can't go under what someone already paid
+    const after = { price: data.price ?? camp.price, Prices: newPrices ?? camp.Prices };
     const paid = await prisma.campParticipant.findMany({
       where: { campId: camp.campId },
       include: { Payments: { select: { amount: true } } },
     });
-    const over = paid.find((p) => sum(p.Payments.map((x) => x.amount)) > data.price - p.discount);
+    const over = paid.find((p) => sum(p.Payments.map((x) => x.amount)) > priceFor(after, p.captainId ? null : p.sectorBaseName) - p.discount);
     if (over) {
       throw new AppError(400, "Someone already paid more than the new price", `${over.name} دفع أكتر من السعر الجديد`);
     }
   }
   if (notes !== undefined) data.notes = notes ? String(notes).trim() : null;
   if (closed !== undefined) data.closed = !!closed;
-  const updated = await prisma.camp.update({ where: { campId: camp.campId }, data });
+  const updated = await prisma.$transaction(async (tx) => {
+    if (newPrices) {
+      await tx.campPrice.deleteMany({ where: { campId: camp.campId } });
+      if (newPrices.length) await tx.campPrice.createMany({ data: newPrices.map((x) => ({ ...x, campId: camp.campId })) });
+    }
+    return tx.camp.update({ where: { campId: camp.campId }, data, include: { Prices: true } });
+  });
   res.status(200).json({ message: "Updated", body: updated });
 }
 
@@ -216,7 +245,7 @@ async function getSectorCamp(req: Request, res: Response) {
   ]);
 
   const shape = (p: (typeof participants)[number]) => {
-    const due = Math.max(0, camp.price - p.discount);
+    const due = Math.max(0, priceFor(camp, baseName) - p.discount);
     const paid = sum(p.Payments.map((x) => x.amount));
     return {
       id: p.id,
@@ -258,7 +287,8 @@ async function getSectorCamp(req: Request, res: Response) {
         to: names[h.toCaptainId] ?? "—",
         confirmedAt: h.confirmedAt,
       })),
-      totals: await sectorTotals(camp.campId, camp.price, baseName, suffixName),
+      price: priceFor(camp, baseName),
+      totals: await sectorTotals(camp.campId, camp, baseName, suffixName),
       sectorCaptains: sectorCaptains.map((c) => ({ captainId: c.captainId, name: fullName(c) })),
       generalCaptains: generals.map((c) => ({ captainId: c.captainId, name: fullName(c), committee: c.committee })),
     },
@@ -303,7 +333,7 @@ async function addParticipant(req: Request, res: Response) {
 async function loadParticipant(req: Request) {
   const p = await prisma.campParticipant.findUnique({
     where: { id: parseInt(req.params.id) },
-    include: { Camp: true, Payments: true },
+    include: { Camp: { include: { Prices: true } }, Payments: true },
   });
   if (!p) throw new AppError(404, "Not found", "غير موجود");
   await requireParticipantAccess(req, p);
@@ -325,8 +355,9 @@ async function removeParticipant(req: Request, res: Response) {
 async function setDiscount(req: Request, res: Response) {
   const p = await loadParticipant(req);
   const discount = toInt(req.body?.discount, "الخصم")!;
-  if (discount > p.Camp.price) throw new AppError(400, "Discount above price", "الخصم أكبر من سعر المعسكر");
-  if (sum(p.Payments.map((x) => x.amount)) > p.Camp.price - discount) {
+  const price = priceFor(p.Camp, p.captainId ? null : p.sectorBaseName);
+  if (discount > price) throw new AppError(400, "Discount above price", "الخصم أكبر من سعر المعسكر");
+  if (sum(p.Payments.map((x) => x.amount)) > price - discount) {
     throw new AppError(400, "Already paid more", "الكشاف دفع أكتر من المبلغ بعد الخصم");
   }
   const updated = await prisma.campParticipant.update({ where: { id: p.id }, data: { discount } });
@@ -344,7 +375,7 @@ async function addPayment(req: Request, res: Response) {
   if (p.captainId && receiver.type !== "general") {
     throw new AppError(400, "Captains pay general captains", "فلوس القادة بيستلمها قائد عام");
   }
-  const remaining = Math.max(0, p.Camp.price - p.discount) - sum(p.Payments.map((x) => x.amount));
+  const remaining = Math.max(0, priceFor(p.Camp, p.captainId ? null : p.sectorBaseName) - p.discount) - sum(p.Payments.map((x) => x.amount));
   if (amount > remaining) throw new AppError(400, "More than remaining", `المتبقي عليه ${remaining} بس`);
   const payment = await prisma.campPayment.create({
     data: { participantId: p.id, amount, date, receivedById, createdById: req.captain!.captainId },
@@ -354,13 +385,13 @@ async function addPayment(req: Request, res: Response) {
 
 // @route DELETE /api/camp/payment/:id
 async function deletePayment(req: Request, res: Response) {
-  const payment = await prisma.campPayment.findUnique({ where: { id: parseInt(req.params.id) }, include: { Participant: { include: { Camp: true } } } });
+  const payment = await prisma.campPayment.findUnique({ where: { id: parseInt(req.params.id) }, include: { Participant: { include: { Camp: { include: { Prices: true } } } } } });
   if (!payment) throw new AppError(404, "Not found", "غير موجود");
   const p = payment.Participant;
   await requireParticipantAccess(req, p);
   if (!p.captainId) {
     // The sector can't end up having handed over more than it collected
-    const t = await sectorTotals(p.campId, p.Camp.price, p.sectorBaseName ?? "", p.sectorSuffixName ?? "");
+    const t = await sectorTotals(p.campId, p.Camp, p.sectorBaseName ?? "", p.sectorSuffixName ?? "");
     if (t.holding - payment.amount < 0) {
       throw new AppError(400, "Already handed over", "الفلوس دي اتسلمت للقادة العامين خلاص، مينفعش تتمسح");
     }
@@ -379,7 +410,7 @@ async function addHandover(req: Request, res: Response) {
   const date = toDate(req.body?.date, "date")!;
   const to = await prisma.captain.findUnique({ where: { captainId: parseInt(req.body?.toCaptainId) } });
   if (!to || to.type !== "general") throw new AppError(400, "Choose a general captain", "اختار قائد عام");
-  const t = await sectorTotals(camp.campId, camp.price, baseName, suffixName);
+  const t = await sectorTotals(camp.campId, camp, baseName, suffixName);
   if (amount > t.holding) throw new AppError(400, "More than the sector holds", `اللي مع القطاع ${t.holding} بس`);
   const h = await prisma.campHandover.create({
     data: { campId: camp.campId, sectorBaseName: baseName, sectorSuffixName: suffixName, amount, date, fromCaptainId: req.captain!.captainId, toCaptainId: to.captainId },
@@ -422,7 +453,8 @@ async function getSummary(req: Request, res: Response) {
     ...participants.flatMap((p) => p.Payments.map((x) => x.receivedById)),
     ...handovers.flatMap((h) => [h.fromCaptainId, h.toCaptainId]),
   ]);
-  const due = (p: { discount: number }) => Math.max(0, camp.price - p.discount);
+  const due = (p: { discount: number; captainId: number | null; sectorBaseName: string | null }) =>
+    Math.max(0, priceFor(camp, p.captainId ? null : p.sectorBaseName) - p.discount);
   const paidOf = (p: (typeof participants)[number]) => sum(p.Payments.map((x) => x.amount));
 
   // One row per sector that has participants or handovers (plus all active sectors, for the full picture)
@@ -443,6 +475,7 @@ async function getSummary(req: Request, res: Response) {
         sector: `${s.baseName} ${s.suffixName}`.trim(),
         baseName: s.baseName,
         suffixName: s.suffixName,
+        price: priceFor(camp, s.baseName),
         count: ps.length,
         expected,
         collected,

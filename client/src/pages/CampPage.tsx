@@ -22,7 +22,7 @@ import {
   useSetCampDiscountMutation,
   useUpdateCampMutation,
 } from "../redux/slices/campApiSlice";
-import { campBox, campInput, errMsg, fmtDate, money, today } from "./CampsPage";
+import { campBox, campInput, errMsg, fmtDate, money, today, PriceFields, PriceForm, pricePayload } from "./CampsPage";
 
 const SEP = "|||";
 
@@ -85,19 +85,24 @@ function CampHeader({ camp, isGeneral }: { camp: any; isGeneral: boolean }) {
   const [deleteCamp] = useDeleteCampMutation();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<any>({});
+  const [priceForm, setPriceForm] = useState<PriceForm>({ price: "", perSector: false, prices: {} });
   const startEdit = () => {
     setForm({
       name: camp.name,
       startDate: camp.startDate?.slice(0, 10) ?? "",
       endDate: camp.endDate?.slice(0, 10) ?? "",
-      price: camp.price,
       notes: camp.notes ?? "",
+    });
+    setPriceForm({
+      price: String(camp.price),
+      perSector: !!camp.Prices?.length,
+      prices: Object.fromEntries((camp.Prices || []).map((x: any) => [x.baseName, String(x.price)])),
     });
     setEditing(true);
   };
   const save = async () => {
     try {
-      await updateCamp({ campId: camp.campId, ...form, price: Number(form.price) }).unwrap();
+      await updateCamp({ campId: camp.campId, ...form, ...pricePayload(priceForm) }).unwrap();
       toast.success("تم الحفظ");
       setEditing(false);
     } catch (e) {
@@ -107,13 +112,13 @@ function CampHeader({ camp, isGeneral }: { camp: any; isGeneral: boolean }) {
 
   if (editing) {
     return (
-      <div style={{ ...campBox, display: "grid", gap: "0.6rem", maxWidth: "520px" }}>
+      <div style={{ ...campBox, display: "grid", gap: "0.6rem", maxWidth: "720px" }}>
         <input style={campInput} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
           <input type="date" style={campInput} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
           <input type="date" style={campInput} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
-          <input type="number" min={0} style={{ ...campInput, width: "7rem" }} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
         </div>
+        <PriceFields value={priceForm} onChange={setPriceForm} />
         <textarea rows={2} style={campInput} value={form.notes} placeholder="ملاحظات" onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <Button type="button" className="Button--success" disabled={isLoading} onClick={save}>حفظ</Button>
@@ -127,7 +132,19 @@ function CampHeader({ camp, isGeneral }: { camp: any; isGeneral: boolean }) {
     <div style={{ ...campBox, display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
       <div>
         <div>
-          سعر الفرد: <strong>{money(camp.price)}</strong>
+          {camp.Prices?.length ? (
+            <span>
+              الأسعار:{" "}
+              {camp.Prices.map((x: any) => (
+                <span key={x.baseName} style={{ marginInlineEnd: "0.75rem" }}>
+                  {x.baseName} <strong>{money(x.price)}</strong>
+                </span>
+              ))}
+              القادة <strong>{money(camp.price)}</strong>
+            </span>
+          ) : (
+            <span>سعر الفرد: <strong>{money(camp.price)}</strong></span>
+          )}
           {camp.startDate && <span style={{ marginInlineStart: "1rem" }}>{fmtDate(camp.startDate)}{camp.endDate ? ` — ${fmtDate(camp.endDate)}` : ""}</span>}
           {camp.closed && <span style={{ color: "#f87171", marginInlineStart: "1rem" }}>المعسكر مقفول (مينفعش تضيف أو تشيل حد)</span>}
         </div>
@@ -261,7 +278,7 @@ function SectorBody({ body, campId, baseName, suffixName }: { body: any; campId:
           )}
         </div>
         {going && open === p.id && (
-          <PaymentsPanel participant={p} price={camp.price} receivers={body.sectorCaptains} defaultReceiver={userInfo?.captainId} />
+          <PaymentsPanel participant={p} price={body.price} receivers={body.sectorCaptains} defaultReceiver={userInfo?.captainId} />
         )}
       </div>
     );
@@ -272,6 +289,7 @@ function SectorBody({ body, campId, baseName, suffixName }: { body: any; campId:
       <div style={campBox}>
         <h4 style={{ marginBottom: "0.75rem" }}>فلوس القطاع في المعسكر</h4>
         <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+          <Stat label="سعر الفرد في القطاع" value={money(body.price)} />
           <Stat label="الطالعين" value={t.count} />
           <Stat label="المطلوب من الكشافة" value={money(t.expected)} />
           <Stat label="اتجمع" value={money(t.collected)} color="#22c55e" />
@@ -506,12 +524,13 @@ function SummaryView({ body }: { body: any }) {
         <div style={{ overflowX: "auto" }}>
           <table className="simple-table-for-checkboxes">
             <thead>
-              <tr><th>القطاع</th><th>الطالعين</th><th>المطلوب</th><th>اتجمع</th><th>اتسلم</th><th>مستني تأكيد</th><th>لسه مع القطاع</th><th>لسه على الكشافة</th></tr>
+              <tr><th>القطاع</th><th>السعر</th><th>الطالعين</th><th>المطلوب</th><th>اتجمع</th><th>اتسلم</th><th>مستني تأكيد</th><th>لسه مع القطاع</th><th>لسه على الكشافة</th></tr>
             </thead>
             <tbody>
               {sectors.map((s: any) => (
                 <tr key={s.sector}>
                   <td>{s.sector}</td>
+                  <td>{money(s.price)}</td>
                   <td>{s.count}</td>
                   <td>{money(s.expected)}</td>
                   <td>{money(s.collected)}</td>
@@ -521,7 +540,7 @@ function SummaryView({ body }: { body: any }) {
                   <td style={{ color: s.owed ? "#f87171" : undefined }}>{money(s.owed)}</td>
                 </tr>
               ))}
-              {!sectors.length && <tr><td colSpan={8}>مفيش قطاع سجل لسه.</td></tr>}
+              {!sectors.length && <tr><td colSpan={9}>مفيش قطاع سجل لسه.</td></tr>}
             </tbody>
           </table>
         </div>

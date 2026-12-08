@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
 import { toast } from "react-toastify";
 import PageTitle from "../components/common/PageTitle";
+import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import Button from "../components/common/Button";
 import {
   useConfirmCampHandoverMutation,
@@ -30,6 +31,68 @@ export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateStrin
 export const today = () => new Date().toLocaleDateString("en-CA");
 export const errMsg = (err: any) => err?.data?.arabicMessage || "حدث خطأ";
 
+export type PriceForm = { price: string; perSector: boolean; prices: Record<string, string> };
+
+// Payload for the API: one price, or a price per sector group (أ/ب/ج share it)
+export const pricePayload = (f: PriceForm) => ({
+  price: Number(f.price) || 0,
+  prices: f.perSector
+    ? Object.entries(f.prices).filter(([, v]) => v !== "").map(([baseName, v]) => ({ baseName, price: Number(v) }))
+    : [],
+});
+
+// Price inputs: one price for everyone, or one per sector group
+export function PriceFields({ value, onChange }: { value: PriceForm; onChange: (v: PriceForm) => void }) {
+  const { data } = useGetSectorsQuery({});
+  const groups: string[] = [...new Set<string>((data?.body || []).filter((s: any) => !s.archived).map((s: any) => s.baseName))].sort((a, b) =>
+    a.localeCompare(b, "ar"),
+  );
+  const radio = (perSector: boolean, label: string) => (
+    <label style={{ display: "flex", gap: "0.35rem", alignItems: "center", cursor: "pointer" }}>
+      <input type="radio" checked={value.perSector === perSector} onChange={() => onChange({ ...value, perSector })} />
+      {label}
+    </label>
+  );
+  return (
+    <div style={{ display: "grid", gap: "0.6rem" }}>
+      <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap" }}>
+        {radio(false, "سعر واحد للكل")}
+        {radio(true, "سعر لكل قطاع")}
+      </div>
+      <label style={{ display: "grid", gap: "0.3rem" }}>
+        {value.perSector ? "سعر القادة (وأي قطاع مكتبتلوش سعر)" : "سعر الفرد (جنيه)"}
+        <input required type="number" min={0} style={{ ...campInput, width: "8rem" }} value={value.price} onChange={(e) => onChange({ ...value, price: e.target.value })} />
+      </label>
+      {value.perSector && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "0.5rem" }}>
+          {groups.map((g) => (
+            <label key={g} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", background: "#1f2937", padding: "0.4rem 0.6rem", borderRadius: "8px" }}>
+              <span>{g}</span>
+              <input
+                type="number"
+                min={0}
+                placeholder={value.price || "—"}
+                style={{ ...campInput, width: "6rem", background: "#111827" }}
+                value={value.prices[g] ?? ""}
+                onChange={(e) => onChange({ ...value, prices: { ...value.prices, [g]: e.target.value } })}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      {value.perSector && <small style={{ color: "#9ca3af" }}>السعر بيتطبق على كل قطاعات المجموعة (أ و ب و ج).</small>}
+    </div>
+  );
+}
+
+// "300 ج" or "حسب القطاع: 250 — 400 ج"
+export const priceLabel = (c: any) => {
+  if (!c.Prices?.length) return money(c.price);
+  const all = c.Prices.map((x: any) => x.price);
+  const lo = Math.min(...all), hi = Math.max(...all);
+  return lo === hi ? `${money(lo)} (حسب القطاع)` : `حسب القطاع: ${lo.toLocaleString("ar-EG")} — ${money(hi)}`;
+};
+
 export default function CampsPage() {
   const userInfo: any = useAuthUser();
   const isGeneral = userInfo?.type === "general";
@@ -37,14 +100,18 @@ export default function CampsPage() {
   const camps: any[] = data?.body?.camps || [];
 
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: "", startDate: "", endDate: "", price: "", notes: "" });
+  const emptyForm = { name: "", startDate: "", endDate: "", notes: "" };
+  const emptyPrice: PriceForm = { price: "", perSector: false, prices: {} };
+  const [form, setForm] = useState(emptyForm);
+  const [priceForm, setPriceForm] = useState<PriceForm>(emptyPrice);
   const [createCamp, { isLoading: creating }] = useCreateCampMutation();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createCamp({ ...form, price: Number(form.price) }).unwrap();
+      await createCamp({ ...form, ...pricePayload(priceForm) }).unwrap();
       toast.success("تم إنشاء المعسكر");
-      setForm({ name: "", startDate: "", endDate: "", price: "", notes: "" });
+      setForm(emptyForm);
+      setPriceForm(emptyPrice);
       setShowForm(false);
     } catch (err) {
       toast.error(errMsg(err));
@@ -64,7 +131,7 @@ export default function CampsPage() {
               + معسكر جديد
             </Button>
           ) : (
-            <form onSubmit={submit} style={{ display: "grid", gap: "0.75rem", maxWidth: "520px" }}>
+            <form onSubmit={submit} style={{ display: "grid", gap: "0.75rem", maxWidth: "720px" }}>
               <h4>معسكر جديد</h4>
               <label style={{ display: "grid", gap: "0.3rem" }}>
                 اسم المعسكر
@@ -79,11 +146,8 @@ export default function CampsPage() {
                   إلى
                   <input type="date" style={campInput} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
                 </label>
-                <label style={{ display: "grid", gap: "0.3rem" }}>
-                  سعر الفرد (جنيه)
-                  <input required type="number" min={0} style={{ ...campInput, width: "8rem" }} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-                </label>
               </div>
+              <PriceFields value={priceForm} onChange={setPriceForm} />
               <label style={{ display: "grid", gap: "0.3rem" }}>
                 ملاحظات (اختياري)
                 <textarea rows={2} style={campInput} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
@@ -118,7 +182,7 @@ export default function CampsPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: "1.25rem" }}>
-              <span>السعر: <strong>{money(c.price)}</strong></span>
+              <span>السعر: <strong>{priceLabel(c)}</strong></span>
               <span>المشتركين: <strong>{c.participants}</strong></span>
             </div>
           </Link>

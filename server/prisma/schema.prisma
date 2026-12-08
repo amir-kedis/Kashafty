@@ -439,6 +439,17 @@ model Camp {
   createdAt    DateTime          @default(now())
   Participants CampParticipant[]
   Handovers    CampHandover[]
+  Prices       CampPrice[]
+}
+
+// Price per sector group (أ/ب/ج of a sector always share it); others pay Camp.price
+model CampPrice {
+  campId   Int
+  baseName String @db.VarChar(255)
+  price    Int
+  Camp     Camp   @relation(fields: [campId], references: [campId], onDelete: Cascade)
+
+  @@id([campId, baseName])
 }
 
 // A scout (with the sector that collects for them) or a captain (general captains collect)
