@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Avatar from "../components/common/Avatar";
 import { withGenderHeadings } from "../hooks/genderGroups";
 import useAuthUser from "react-auth-kit/hooks/useAuthUser";
@@ -10,6 +11,7 @@ import {
   DisciplineType,
   useAddDisciplineMutation,
   useGetDisciplineLogQuery,
+  useGetLettersQuery,
   useGetSectorDisciplineQuery,
 } from "../redux/slices/disciplineApiSlice";
 
@@ -80,6 +82,14 @@ export default function DisciplinePage() {
   const [pending, setPending] = useState<{ scoutId: number; type: DisciplineType } | null>(null);
   const [note, setNote] = useState("");
   const [addDiscipline, { isLoading: isSaving }] = useAddDisciplineMutation();
+  const navigate = useNavigate();
+
+  // Warning and expulsion letters of the chosen sector
+  const { data: lettersData, isFetching: isFetchingLetters } = useGetLettersQuery(
+    { baseName, suffixName },
+    { skip: !baseName },
+  );
+  const letters: any[] = lettersData?.body || [];
 
   const submit = async (scoutId: number, actionType: DisciplineType) => {
     try {
@@ -88,6 +98,9 @@ export default function DisciplinePage() {
       toast.success(`تم تسجيل ${TYPE_LABEL[actionType]}${extra}`);
       setPending(null);
       setNote("");
+      if ((actionType === "warning" || actionType === "expel") && res.body?.id) {
+        navigate(`/discipline/letter/${res.body.id}`);
+      }
     } catch (err: any) {
       toast.error(err?.data?.arabicMessage || "حدث خطأ أثناء الحفظ");
     }
@@ -192,6 +205,44 @@ export default function DisciplinePage() {
         )}
       </div>
 
+      {baseName && (
+        <div style={box}>
+          <h4 style={{ marginBottom: "1rem" }}>جوابات الإنذار والرفد — {`${baseName} ${suffixName}`.trim()}</h4>
+          {isFetchingLetters && <p>جاري التحميل...</p>}
+          {!isFetchingLetters && !letters.length && <p>مفيش جوابات للقطاع ده.</p>}
+          {!isFetchingLetters && letters.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table className="simple-table-for-checkboxes">
+                <thead>
+                  <tr>
+                    <th>التاريخ</th>
+                    <th>الكشاف</th>
+                    <th>الجواب</th>
+                    <th>السبب</th>
+                    <th>بواسطة</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {letters.map((r) => (
+                    <tr key={r.id}>
+                      <td>{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
+                      <td>{r.scoutName}</td>
+                      <td style={{ color: r.type === "expel" ? "#f87171" : "#f59e0b" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
+                      <td>{r.note || "—"}</td>
+                      <td>{r.captain || "—"}</td>
+                      <td>
+                        <Link to={`/discipline/letter/${r.id}`}>عرض / طباعة</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {isHigher && (
         <div style={box}>
           <h4 style={{ marginBottom: "1rem" }}>سجل الانضباط (كل الفترات)</h4>
@@ -232,7 +283,10 @@ export default function DisciplinePage() {
                       <td>{r.note || "—"}</td>
                       <td>{r.captain || "—"}</td>
                       <td>{r.termName || r.termNumber || "—"}</td>
-                      <td>
+                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                        {(r.type === "warning" || r.type === "expel") && (
+                          <Link to={`/discipline/letter/${r.id}`}>الجواب</Link>
+                        )}
                         {r.type === "expel" && r.scoutExpelled && (
                           <Button
                             type="button"

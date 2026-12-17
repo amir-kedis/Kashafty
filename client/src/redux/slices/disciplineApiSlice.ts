@@ -22,6 +22,18 @@ export const disciplineApiSlice = apiSlice.injectEndpoints({
       }),
       providesTags: ["Discipline"],
     }),
+    GetLetters: builder.query({
+      query: (params: { baseName: string; suffixName: string }) => ({
+        url: `${DISCIPLINE_URL}/letters`,
+        method: "GET",
+        params,
+      }),
+      providesTags: ["Discipline"],
+    }),
+    GetLetter: builder.query({
+      query: (id: number) => ({ url: `${DISCIPLINE_URL}/letters/${id}`, method: "GET" }),
+      providesTags: ["Discipline"],
+    }),
     AddDiscipline: builder.mutation({
       query: ({ scoutId, type, note }: { scoutId: number; type: DisciplineType; note?: string }) => ({
         url: `${DISCIPLINE_URL}/scout/${scoutId}`,
@@ -38,4 +50,6 @@ export const {
   useGetSectorDisciplineQuery,
   useGetDisciplineLogQuery,
   useAddDisciplineMutation,
+  useGetLettersQuery,
+  useGetLetterQuery,
 } = disciplineApiSlice;

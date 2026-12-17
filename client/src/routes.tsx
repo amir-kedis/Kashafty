@@ -43,6 +43,7 @@ import CaptainsStatsPage from "./pages/CaptainsStatsPage";
 import ScoresPage from "./pages/ScoresPage";
 import BirthdaysPage from "./pages/BirthdaysPage";
 import DisciplinePage from "./pages/DisciplinePage";
+import DisciplineLetterPage from "./pages/DisciplineLetterPage";
 import DailyPage from "./pages/DailyPage";
 import CampsPage from "./pages/CampsPage";
 import CampPage from "./pages/CampPage";
@@ -241,6 +242,14 @@ const Routes: React.FC = () => {
               element={
                 <RequireAuth fallbackPath="/logIn">
                   <DisciplinePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/discipline/letter/:id"
+              element={
+                <RequireAuth fallbackPath="/logIn">
+                  <DisciplineLetterPage />
                 </RequireAuth>
               }
             />

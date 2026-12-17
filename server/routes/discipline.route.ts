@@ -5,6 +5,8 @@ const disciplineRouter = Router();
 
 disciplineRouter.get("/sector", disciplineController.getSectorDiscipline);
 disciplineRouter.get("/log", disciplineController.getDisciplineLog);
+disciplineRouter.get("/letters", disciplineController.getLetters);
+disciplineRouter.get("/letters/:id", disciplineController.getLetter);
 disciplineRouter.post("/scout/:scoutId", disciplineController.addDiscipline);
 
 export default disciplineRouter;

@@ -171,8 +171,90 @@ async function getDisciplineLog(req: Request, res: Response) {
   });
 }
 
+// Letters are written for warnings and expulsions
+const LETTER_TYPES: DisciplineType[] = ["warning", "expel"];
+
+const captainName = (c?: { firstName: string; middleName: string; lastName?: string } | null) =>
+  c ? `${c.firstName} ${c.middleName}`.trim() : null;
+
+// @desc   Warning and expulsion letters of a sector (expelled scouts included)
+// @route  GET /api/discipline/letters?baseName=&suffixName=
+async function getLetters(req: Request, res: Response) {
+  const baseName = String(req.query.baseName ?? "");
+  const suffixName = String(req.query.suffixName ?? "");
+  if (!baseName) throw new AppError(400, "Sector is required", "معلومات القطاع مطلوبة");
+  if (!(await canManageSector(req.captain, baseName, suffixName))) {
+    throw new AppError(403, "Not allowed for this sector", "ليس لديك صلاحية على هذا القطاع");
+  }
+  const rows = await prisma.scoutDiscipline.findMany({
+    where: { sectorBaseName: baseName, sectorSuffixName: suffixName, type: { in: LETTER_TYPES } },
+    orderBy: { createdAt: "desc" },
+    include: {
+      Scout: { select: { name: true } },
+      Captain: { select: { firstName: true, middleName: true } },
+    },
+  });
+  res.status(200).json({
+    message: "Successful retrieval",
+    body: rows.map((r) => ({
+      id: r.id,
+      scoutName: r.Scout.name.trim(),
+      type: r.type,
+      note: r.note,
+      captain: captainName(r.Captain),
+      createdAt: r.createdAt,
+    })),
+  });
+}
+
+// @desc   One warning or expulsion letter, ready to print
+// @route  GET /api/discipline/letters/:id
+async function getLetter(req: Request, res: Response) {
+  const id = parseInt(req.params.id);
+  const r = await prisma.scoutDiscipline.findUnique({
+    where: { id },
+    include: {
+      Scout: { select: { name: true, gender: true } },
+      Captain: { select: { firstName: true, middleName: true, gender: true } },
+    },
+  });
+  if (!r || !LETTER_TYPES.includes(r.type)) throw new AppError(404, "Letter not found", "الجواب غير موجود");
+  if (!(await canManageSector(req.captain, r.sectorBaseName, r.sectorSuffixName))) {
+    throw new AppError(403, "Not allowed for this sector", "ليس لديك صلاحية على هذا القطاع");
+  }
+  const sector = await prisma.sector.findUnique({
+    where: { baseName_suffixName: { baseName: r.sectorBaseName, suffixName: r.sectorSuffixName } },
+    include: { Captain_Sector_unitCaptainIdToCaptain: { select: { firstName: true, middleName: true, gender: true } } },
+  });
+  // Which warning this is for the scout (1st, 2nd, ...)
+  const number =
+    (await prisma.scoutDiscipline.count({
+      where: { scoutId: r.scoutId, type: r.type, createdAt: { lte: r.createdAt } },
+    })) || 1;
+
+  res.status(200).json({
+    message: "Successful retrieval",
+    body: {
+      id: r.id,
+      type: r.type,
+      number,
+      note: r.note,
+      createdAt: r.createdAt,
+      scoutName: r.Scout.name.trim(),
+      scoutGender: r.Scout.gender,
+      sector: `${r.sectorBaseName} ${r.sectorSuffixName}`.trim(),
+      captain: captainName(r.Captain),
+      captainGender: r.Captain?.gender ?? null,
+      unitCaptain: captainName(sector?.Captain_Sector_unitCaptainIdToCaptain),
+      unitCaptainGender: sector?.Captain_Sector_unitCaptainIdToCaptain?.gender ?? null,
+    },
+  });
+}
+
 const disciplineController = {
   getSectorDiscipline: asyncDec(getSectorDiscipline),
+  getLetters: asyncDec(getLetters),
+  getLetter: asyncDec(getLetter),
   addDiscipline: asyncDec(addDiscipline),
   getDisciplineLog: asyncDec(getDisciplineLog),
 };

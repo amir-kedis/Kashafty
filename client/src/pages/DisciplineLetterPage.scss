@@ -1,0 +1,136 @@
+.letter-page {
+  .letter-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    color: #9ca3af;
+    font-size: 0.9rem;
+  }
+}
+
+// A4-like sheet, black on white, same on screen and on paper
+.letter {
+  background: #fff;
+  color: #111;
+  max-width: 210mm;
+  min-height: 270mm;
+  margin: 0 auto 2rem;
+  padding: 16mm 18mm;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  line-height: 1.9;
+  direction: rtl;
+
+  p {
+    margin: 0;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 2px solid #111;
+    padding-bottom: 0.75rem;
+
+    img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+  }
+
+  &__meta {
+    margin-inline-start: auto;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+
+  &__title {
+    text-align: center;
+    margin: 2rem 0 1.5rem;
+    font-size: 1.8rem;
+    text-decoration: underline;
+    text-underline-offset: 8px;
+  }
+
+  &__body {
+    outline: none;
+
+    p {
+      margin-bottom: 1rem;
+      text-align: justify;
+    }
+
+    &:focus {
+      background: #fffbea;
+    }
+  }
+
+  &__signs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 2.5rem;
+    text-align: center;
+
+    .name {
+      font-weight: bold;
+      min-height: 1.9em;
+    }
+
+    .line {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  &__parent {
+    margin-top: 2rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #555;
+    font-size: 0.85rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  // Only when a letter is on the page, so other pages still print normally
+  body:has(.letter) * {
+    visibility: hidden;
+  }
+
+  .letter,
+  .letter * {
+    visibility: visible;
+  }
+
+  .letter {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .letter__body:focus {
+    background: none;
+  }
+}
