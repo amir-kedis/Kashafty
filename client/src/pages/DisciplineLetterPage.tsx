@@ -42,7 +42,7 @@ export default function DisciplineLetterPage() {
       <div className="letter">
         <header className="letter__head">
           {/* The group's scout logo, served from client/public */}
-          <img src="/scout-logo.png" alt="" onError={(e) => (e.currentTarget.style.display = "none")} />
+          <img src="/scout-logo.jpg" alt="" onError={(e) => (e.currentTarget.style.display = "none")} />
           <div>
             <h2>مجموعة جورجيوس الكشفية</h2>
             <p>{l.sector}</p>
@@ -61,7 +61,7 @@ export default function DisciplineLetterPage() {
           {isExpel ? (
             <p>
               نحيط سيادتكم علماً بأنه قد تقرر رفد {child} <strong>{l.scoutName}</strong> من قطاع {l.sector} بمجموعة
-              جورجيوس الكشفية، وذلك اعتباراً من تاريخ {fullDate(l.createdAt)}
+              جورجيوس الكشفية اعتباراً من تاريخ {fullDate(l.createdAt)}
               {reason ? <>، وذلك بسبب: <strong>{reason}</strong>.</> : "."}
             </p>
           ) : (
