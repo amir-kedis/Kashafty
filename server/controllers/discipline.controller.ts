@@ -40,7 +40,7 @@ async function getSectorDiscipline(req: Request, res: Response) {
       name: true,
       gender: true,
       photoUpdatedAt: true,
-      Discipline: { select: { type: true, termNumber: true, note: true, createdAt: true }, orderBy: { createdAt: "desc" } },
+      Discipline: { select: { id: true, type: true, termNumber: true, note: true, createdAt: true }, orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -55,6 +55,7 @@ async function getSectorDiscipline(req: Request, res: Response) {
       warningsThisTerm: thisTerm.filter((d) => d.type === "warning").length,
       honorCouncils: s.Discipline.filter((d) => d.type === "honorCouncil").length,
       termExcused: thisTerm.some((d) => d.type === "termExcuse"),
+      termExcuseId: thisTerm.find((d) => d.type === "termExcuse")?.id ?? null,
       last: s.Discipline[0] ?? null,
     };
   });
@@ -251,9 +252,43 @@ async function getLetter(req: Request, res: Response) {
   });
 }
 
+// @desc   Cancel a term excuse: the scout is counted normally again
+//          from the current week; weeks already past keep their record
+// @route  DELETE /api/discipline/:id
+async function cancelTermExcuse(req: Request, res: Response) {
+  const id = parseInt(req.params.id);
+  const r = await prisma.scoutDiscipline.findUnique({ where: { id } });
+  if (!r || r.type !== "termExcuse") throw new AppError(404, "Term excuse not found", "اعتذار الفترة غير موجود");
+  if (!(await canManageSector(req.captain, r.sectorBaseName, r.sectorSuffixName))) {
+    throw new AppError(403, "Not allowed for this sector", "ليس لديك صلاحية على هذا القطاع");
+  }
+  const { term, currentWeek } = await currentTermAndWeek();
+
+  const cleared = await prisma.$transaction(async (tx) => {
+    let weeks = 0;
+    if (r.termNumber === term.termNumber) {
+      weeks = (
+        await tx.scoutAttendance.deleteMany({
+          where: {
+            scoutId: r.scoutId,
+            termNumber: term.termNumber,
+            weekNumber: { gte: currentWeek },
+            attendanceStatus: "termExecused",
+          },
+        })
+      ).count;
+    }
+    await tx.scoutDiscipline.delete({ where: { id } });
+    return weeks;
+  });
+
+  res.status(200).json({ message: "Cancelled", weeksCleared: cleared });
+}
+
 const disciplineController = {
   getSectorDiscipline: asyncDec(getSectorDiscipline),
   getLetters: asyncDec(getLetters),
+  cancelTermExcuse: asyncDec(cancelTermExcuse),
   getLetter: asyncDec(getLetter),
   addDiscipline: asyncDec(addDiscipline),
   getDisciplineLog: asyncDec(getDisciplineLog),

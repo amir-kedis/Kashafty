@@ -10,6 +10,7 @@ import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import {
   DisciplineType,
   useAddDisciplineMutation,
+  useCancelTermExcuseMutation,
   useGetDisciplineLogQuery,
   useGetLettersQuery,
   useGetSectorDisciplineQuery,
@@ -84,6 +85,17 @@ export default function DisciplinePage() {
   const [addDiscipline, { isLoading: isSaving }] = useAddDisciplineMutation();
   const navigate = useNavigate();
 
+  const [cancelTermExcuse, { isLoading: isCancelling }] = useCancelTermExcuseMutation();
+  const cancelExcuse = async (id: number, name: string) => {
+    if (!window.confirm(`إلغاء اعتذار الفترة بتاع ${name}؟ هيرجع يتسجل غيابه عادي من الأسبوع الحالي.`)) return;
+    try {
+      await cancelTermExcuse(id).unwrap();
+      toast.success(`اتلغى اعتذار الفترة بتاع ${name}`);
+    } catch (err: any) {
+      toast.error(err?.data?.arabicMessage || "حدث خطأ");
+    }
+  };
+
   // Warning and expulsion letters of the chosen sector
   const { data: lettersData, isFetching: isFetchingLetters } = useGetLettersQuery(
     { baseName, suffixName },
@@ -157,6 +169,11 @@ export default function DisciplinePage() {
                     <Avatar kind="scout" id={s.scoutId} version={s.photoUpdatedAt} name={s.name} />
                     <strong>{s.name}</strong>
                     {s.termExcused && <span style={{ color: "#60a5fa" }}>• اعتذار فترة</span>}
+                    {s.termExcuseId && (
+                      <Button type="button" className="Button--dark" disabled={isCancelling} onClick={() => cancelExcuse(s.termExcuseId, s.name)}>
+                        إلغاء الاعتذار
+                      </Button>
+                    )}
                     {s.warnings > 0 && <span style={{ color: "#f59e0b" }}>• إنذارات: {s.warnings}</span>}
                     {s.honorCouncils > 0 && <span style={{ color: "#f87171" }}>• مجالس شرف: {s.honorCouncils}</span>}
                   </div>
@@ -284,6 +301,11 @@ export default function DisciplinePage() {
                       <td>{r.captain || "—"}</td>
                       <td>{r.termName || r.termNumber || "—"}</td>
                       <td style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                        {r.type === "termExcuse" && (
+                          <Button type="button" className="Button--dark" disabled={isCancelling} onClick={() => cancelExcuse(r.id, r.scoutName)}>
+                            إلغاء الاعتذار
+                          </Button>
+                        )}
                         {(r.type === "warning" || r.type === "expel") && (
                           <Link to={`/discipline/letter/${r.id}`}>الجواب</Link>
                         )}

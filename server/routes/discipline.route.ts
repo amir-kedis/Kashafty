@@ -9,4 +9,6 @@ disciplineRouter.get("/letters", disciplineController.getLetters);
 disciplineRouter.get("/letters/:id", disciplineController.getLetter);
 disciplineRouter.post("/scout/:scoutId", disciplineController.addDiscipline);
 
+disciplineRouter.delete("/:id", disciplineController.cancelTermExcuse);
+
 export default disciplineRouter;
