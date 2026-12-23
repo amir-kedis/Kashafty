@@ -247,8 +247,8 @@ async function getLetter(req: Request, res: Response) {
       createdAt: r.createdAt,
       scoutName: r.Scout.name.trim(),
       sector: `${r.sectorBaseName} ${r.sectorSuffixName}`.trim(),
-      // Unit and general captains can record actions too; they don't sign as the sector's captain
-      sectorCaptain: r.Captain?.type === "regular" ? captainName(r.Captain) : null,
+      // The captain who recorded the action signs as the sector's captain
+      sectorCaptain: captainName(r.Captain),
       unitCaptain: captainName(sector?.Captain_Sector_unitCaptainIdToCaptain),
       termEnd: term?.endDate ?? null,
     },

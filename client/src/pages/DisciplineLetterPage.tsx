@@ -6,6 +6,10 @@ import "./DisciplineLetterPage.scss";
 
 // The group's official forms, served from client/public/forms.
 // Everything written on them is placed in points on the A4 sheet (595.32 x 841.92).
+// Fixed signatories for the whole group, printed on every warning/expulsion
+const GENERAL_LEADER = "كسبان موسى";
+const FATHER_IN_CHARGE = "أبونا هوشع";
+
 const FORMS: Record<string, string> = {
   termExcuse: "/forms/term-excuse.svg",
   warning: "/forms/warning.svg",
@@ -96,10 +100,13 @@ export default function DisciplineLetterPage() {
 
   const date = new Date(l.createdAt);
   const reason = (l.note ?? "").trim().replace(/\s*\n\s*/g, " - ");
+  // The الاعتمادات signature row, filled under each printed heading
   const names = (y: number) => (
     <>
-      <Field x={[440, 535]} y={y} center>{l.sectorCaptain}</Field>
-      <Field x={[320, 416]} y={y} center>{l.unitCaptain}</Field>
+      <Field x={[448, 522]} y={y} center>{l.sectorCaptain}</Field>
+      <Field x={[328, 402]} y={y} center>{l.unitCaptain}</Field>
+      <Field x={[207, 279]} y={y} center>{GENERAL_LEADER}</Field>
+      <Field x={[70, 159]} y={y} center>{FATHER_IN_CHARGE}</Field>
     </>
   );
 
