@@ -34,7 +34,7 @@ export const disciplineApiSlice = apiSlice.injectEndpoints({
       query: (id: number) => ({ url: `${DISCIPLINE_URL}/letters/${id}`, method: "GET" }),
       providesTags: ["Discipline"],
     }),
-    CancelTermExcuse: builder.mutation({
+    CancelDiscipline: builder.mutation({
       query: (id: number) => ({ url: `${DISCIPLINE_URL}/${id}`, method: "DELETE" }),
       invalidatesTags: ["Discipline", "Scouts", "Attendance", "Scores", "Absence"],
     }),
@@ -56,5 +56,5 @@ export const {
   useAddDisciplineMutation,
   useGetLettersQuery,
   useGetLetterQuery,
-  useCancelTermExcuseMutation,
+  useCancelDisciplineMutation,
 } = disciplineApiSlice;

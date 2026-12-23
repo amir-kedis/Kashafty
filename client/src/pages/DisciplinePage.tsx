@@ -10,7 +10,7 @@ import { useGetSectorsQuery } from "../redux/slices/sectorApiSlice";
 import {
   DisciplineType,
   useAddDisciplineMutation,
-  useCancelTermExcuseMutation,
+  useCancelDisciplineMutation,
   useGetDisciplineLogQuery,
   useGetLettersQuery,
   useGetSectorDisciplineQuery,
@@ -90,12 +90,19 @@ export default function DisciplinePage() {
   const [addDiscipline, { isLoading: isSaving }] = useAddDisciplineMutation();
   const navigate = useNavigate();
 
-  const [cancelTermExcuse, { isLoading: isCancelling }] = useCancelTermExcuseMutation();
-  const cancelExcuse = async (id: number, name: string) => {
-    if (!window.confirm(`إلغاء اعتذار الفترة بتاع ${name}؟ هيرجع يتسجل غيابه عادي من الأسبوع الحالي.`)) return;
+  const [cancelDiscipline, { isLoading: isCancelling }] = useCancelDisciplineMutation();
+  // Cancel any discipline action (excuse, warning, honour council, expel)
+  const cancelAction = async (id: number, name: string, type: DisciplineType) => {
+    const confirmMsg =
+      type === "termExcuse"
+        ? `إلغاء اعتذار الفترة بتاع ${name}؟ هيرجع يتسجل غيابه عادي من الأسبوع الحالي.`
+        : type === "expel"
+        ? `إلغاء رفد ${name}؟ هيرجع للقطاع وكل القوايم تاني.`
+        : `إلغاء ${TYPE_LABEL[type]} بتاع ${name}؟ هيتشال من السجل.`;
+    if (!window.confirm(confirmMsg)) return;
     try {
-      await cancelTermExcuse(id).unwrap();
-      toast.success(`اتلغى اعتذار الفترة بتاع ${name}`);
+      await cancelDiscipline(id).unwrap();
+      toast.success(`اتلغى ${TYPE_LABEL[type]} بتاع ${name}`);
     } catch (err: any) {
       toast.error(err?.data?.arabicMessage || "حدث خطأ");
     }
@@ -175,7 +182,7 @@ export default function DisciplinePage() {
                     <strong>{s.name}</strong>
                     {s.termExcused && <span style={{ color: "#60a5fa" }}>• اعتذار فترة</span>}
                     {s.termExcuseId && (
-                      <Button type="button" className="Button--dark" disabled={isCancelling} onClick={() => cancelExcuse(s.termExcuseId, s.name)}>
+                      <Button type="button" className="Button--dark" disabled={isCancelling} onClick={() => cancelAction(s.termExcuseId, s.name, "termExcuse")}>
                         إلغاء الاعتذار
                       </Button>
                     )}
@@ -253,8 +260,11 @@ export default function DisciplinePage() {
                       <td style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : "#60a5fa" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
                       <td>{r.note || "—"}</td>
                       <td>{r.captain || "—"}</td>
-                      <td>
+                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                         <Link to={`/discipline/letter/${r.id}`} className="letter-link">عرض / طباعة</Link>
+                        <Button type="button" className="Button--danger" disabled={isCancelling} onClick={() => cancelAction(r.id, r.scoutName, r.type)}>
+                          إلغاء
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -305,32 +315,13 @@ export default function DisciplinePage() {
                       <td>{r.note || "—"}</td>
                       <td>{r.captain || "—"}</td>
                       <td>{r.termName || r.termNumber || "—"}</td>
-                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                        {r.type === "termExcuse" && (
-                          <Button type="button" className="Button--dark" disabled={isCancelling} onClick={() => cancelExcuse(r.id, r.scoutName)}>
-                            إلغاء الاعتذار
-                          </Button>
-                        )}
+                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                         {HAS_LETTER.includes(r.type) && (
                           <Link to={`/discipline/letter/${r.id}`} className="letter-link">الجواب</Link>
                         )}
-                        {r.type === "expel" && r.scoutExpelled && (
-                          <Button
-                            type="button"
-                            className="Button--dark"
-                            disabled={isSaving}
-                            onClick={async () => {
-                              try {
-                                await addDiscipline({ scoutId: r.scoutId, type: "unexpel" }).unwrap();
-                                toast.success(`رجع ${r.scoutName} للقطاع`);
-                              } catch (err: any) {
-                                toast.error(err?.data?.arabicMessage || "حدث خطأ");
-                              }
-                            }}
-                          >
-                            إلغاء الرفد
-                          </Button>
-                        )}
+                        <Button type="button" className="Button--danger" disabled={isCancelling} onClick={() => cancelAction(r.id, r.scoutName, r.type)}>
+                          إلغاء
+                        </Button>
                       </td>
                     </tr>
                   ))}
