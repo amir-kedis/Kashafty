@@ -60,3 +60,68 @@
     text-decoration: underline;
   }
 }
+
+// On mobile the camp tables stack into labelled cards instead of scrolling sideways
+@media (max-width: 640px) {
+  .camp-table {
+    min-width: 0;
+    width: 100%;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tfoot,
+    tr,
+    td {
+      display: block;
+      width: 100%;
+    }
+
+    tr {
+      border: 1px solid #44337a;
+      border-radius: 12px;
+      padding: 0.5rem 0.9rem;
+      margin-bottom: 0.85rem;
+      background: #1a132e;
+    }
+
+    tfoot tr {
+      border-color: #650da6;
+      background: #241a3d;
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.4rem 0;
+      white-space: normal;
+      border-bottom: 1px solid #2a2140;
+      text-align: start;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      // Column name on the right, value on the left
+      &::before {
+        content: attr(data-label);
+        color: #9ca3af;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      // Action / empty-label cells: no label, content aligned start
+      &[data-label=""]::before {
+        content: none;
+      }
+    }
+
+    &__hide-mobile {
+      display: none;
+    }
+  }
+}

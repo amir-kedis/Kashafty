@@ -351,10 +351,10 @@ function PaymentsPanel({ participant: p, price, receivers, defaultReceiver }: { 
             <tbody>
               {p.payments.map((x: any) => (
                 <tr key={x.id}>
-                  <td>{fmtDate(x.date)}</td>
-                  <td>{money(x.amount)}</td>
-                  <td>{x.receivedBy}</td>
-                  <td>
+                  <td data-label="التاريخ">{fmtDate(x.date)}</td>
+                  <td data-label="المبلغ">{money(x.amount)}</td>
+                  <td data-label="استلمها">{x.receivedBy}</td>
+                  <td data-label="">
                     <button
                       type="button"
                       style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer" }}
@@ -437,12 +437,12 @@ function HandoverBox({ body, campId, baseName, suffixName }: { body: any; campId
             <tbody>
               {body.handovers.map((h: any) => (
                 <tr key={h.id}>
-                  <td>{fmtDate(h.date)}</td>
-                  <td>{money(h.amount)}</td>
-                  <td>{h.from}</td>
-                  <td>{h.to}</td>
-                  <td style={{ color: h.confirmedAt ? "#22c55e" : "#f59e0b" }}>{h.confirmedAt ? "استلم ✓" : "مستني تأكيد"}</td>
-                  <td>
+                  <td data-label="التاريخ">{fmtDate(h.date)}</td>
+                  <td data-label="المبلغ">{money(h.amount)}</td>
+                  <td data-label="سلّمه">{h.from}</td>
+                  <td data-label="استلمه">{h.to}</td>
+                  <td data-label="الحالة" style={{ color: h.confirmedAt ? "#22c55e" : "#f59e0b" }}>{h.confirmedAt ? "استلم ✓" : "مستني تأكيد"}</td>
+                  <td data-label="">
                     {!h.confirmedAt && (
                       <button
                         type="button"
@@ -532,27 +532,35 @@ function SummaryView({ body }: { body: any }) {
             <tbody>
               {sectors.map((s: any) => (
                 <tr key={s.sector}>
-                  <td>{s.sector}</td>
-                  <td>{money(s.price)}</td>
-                  <td>{s.count}</td>
-                  <td>{money(s.expected)}</td>
-                  <td>{money(s.collected)}</td>
-                  <td style={{ color: "#22c55e" }}>{money(s.handedConfirmed)}</td>
-                  <td style={{ color: s.handedPending ? "#f59e0b" : undefined }}>{money(s.handedPending)}</td>
-                  <td style={{ color: s.holding ? "#f59e0b" : undefined }}>{money(s.holding)}</td>
-                  <td style={{ color: s.owed ? "#f87171" : undefined }}>{money(s.owed)}</td>
+                  <td data-label="القطاع">{s.sector}</td>
+                  <td data-label="السعر">{money(s.price)}</td>
+                  <td data-label="الطالعين">{s.count}</td>
+                  <td data-label="المطلوب">{money(s.expected)}</td>
+                  <td data-label="اتجمع">{money(s.collected)}</td>
+                  <td data-label="اتسلم للخزنة" style={{ color: "#22c55e" }}>{money(s.handedConfirmed)}</td>
+                  <td data-label="مستني تأكيد" style={{ color: s.handedPending ? "#f59e0b" : undefined }}>{money(s.handedPending)}</td>
+                  <td data-label="لسه مع القطاع" style={{ color: s.holding ? "#f59e0b" : undefined }}>{money(s.holding)}</td>
+                  <td data-label="لسه على الكشافة" style={{ color: s.owed ? "#f87171" : undefined }}>{money(s.owed)}</td>
                 </tr>
               ))}
-              {!sectors.length && <tr><td colSpan={9}>مفيش قطاع سجل لسه.</td></tr>}
+              {!sectors.length && <tr><td data-label="" colSpan={9}>مفيش قطاع سجل لسه.</td></tr>}
             </tbody>
             {sectors.length > 1 && (
               <tfoot>
                 <tr>
-                  <td>المجموع</td>
-                  <td></td>
-                  {(["count", "expected", "collected", "handedConfirmed", "handedPending", "holding", "owed"] as const).map((k) => {
+                  <td data-label="" style={{ fontWeight: 700 }}>المجموع</td>
+                  <td data-label="" className="camp-table__hide-mobile"></td>
+                  {([
+                    ["count", "الطالعين"],
+                    ["expected", "المطلوب"],
+                    ["collected", "اتجمع"],
+                    ["handedConfirmed", "اتسلم للخزنة"],
+                    ["handedPending", "مستني تأكيد"],
+                    ["holding", "لسه مع القطاع"],
+                    ["owed", "لسه على الكشافة"],
+                  ] as const).map(([k, label]) => {
                     const v = sectors.reduce((n: number, s: any) => n + (s[k] || 0), 0);
-                    return <td key={k}>{k === "count" ? v : money(v)}</td>;
+                    return <td key={k} data-label={label}>{k === "count" ? v : money(v)}</td>;
                   })}
                 </tr>
               </tfoot>
@@ -578,11 +586,11 @@ function SummaryView({ body }: { body: any }) {
               <tbody>
                 {body.receivers.map((r: any) => (
                   <tr key={r.captainId}>
-                    <td>{r.name}</td>
-                    <td>{money(r.confirmed)}</td>
-                    <td>{money(r.fromCaptains)}</td>
-                    <td><strong>{money(r.total)}</strong></td>
-                    <td style={{ color: r.pending ? "#f59e0b" : undefined }}>{money(r.pending)}</td>
+                    <td data-label="القائد">{r.name}</td>
+                    <td data-label="من القطاعات">{money(r.confirmed)}</td>
+                    <td data-label="من القادة">{money(r.fromCaptains)}</td>
+                    <td data-label="الإجمالي"><strong>{money(r.total)}</strong></td>
+                    <td data-label="مستني تأكيده" style={{ color: r.pending ? "#f59e0b" : undefined }}>{money(r.pending)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -600,12 +608,12 @@ function SummaryView({ body }: { body: any }) {
               <tbody>
                 {body.handovers.map((h: any) => (
                   <tr key={h.id}>
-                    <td>{fmtDate(h.date)}</td>
-                    <td>{h.sector}</td>
-                    <td>{money(h.amount)}</td>
-                    <td>{h.from}</td>
-                    <td>{h.to}</td>
-                    <td>
+                    <td data-label="التاريخ">{fmtDate(h.date)}</td>
+                    <td data-label="القطاع">{h.sector}</td>
+                    <td data-label="المبلغ">{money(h.amount)}</td>
+                    <td data-label="سلّمه">{h.from}</td>
+                    <td data-label="استلمه">{h.to}</td>
+                    <td data-label="الحالة">
                       {h.confirmedAt ? (
                         <span style={{ color: "#22c55e" }}>
                           استلم ✓
@@ -668,11 +676,11 @@ function ExpensesPanel({ body }: { body: any }) {
             <tbody>
               {body.expenses.map((e: any) => (
                 <tr key={e.id}>
-                  <td>{fmtDate(e.date)}</td>
-                  <td style={{ whiteSpace: "normal" }}>{e.description}</td>
-                  <td>{money(e.amount)}</td>
-                  <td>{e.by}</td>
-                  <td>
+                  <td data-label="التاريخ">{fmtDate(e.date)}</td>
+                  <td data-label="على إيه" style={{ whiteSpace: "normal" }}>{e.description}</td>
+                  <td data-label="المبلغ">{money(e.amount)}</td>
+                  <td data-label="سجّله">{e.by}</td>
+                  <td data-label="">
                     {body.canManageTreasury && (
                       <button
                         type="button"
