@@ -241,7 +241,7 @@ export default function DisciplinePage() {
           {!isFetchingLetters && !letters.length && <p>مفيش جوابات للقطاع ده.</p>}
           {!isFetchingLetters && letters.length > 0 && (
             <div style={{ overflowX: "auto" }}>
-              <table className="simple-table-for-checkboxes">
+              <table className="simple-table-for-checkboxes disc-table">
                 <thead>
                   <tr>
                     <th>التاريخ</th>
@@ -255,12 +255,12 @@ export default function DisciplinePage() {
                 <tbody>
                   {letters.map((r) => (
                     <tr key={r.id}>
-                      <td>{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
-                      <td>{r.scoutName}</td>
-                      <td style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : "#60a5fa" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
-                      <td>{r.note || "—"}</td>
-                      <td>{r.captain || "—"}</td>
-                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                      <td data-label="التاريخ">{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
+                      <td data-label="الكشاف">{r.scoutName}</td>
+                      <td data-label="الجواب" style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : "#60a5fa" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
+                      <td data-label="السبب">{r.note || "—"}</td>
+                      <td data-label="بواسطة">{r.captain || "—"}</td>
+                      <td className="disc-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                         <Link to={`/discipline/letter/${r.id}`} className="letter-link">عرض / طباعة</Link>
                         <Button type="button" className="Button--danger" disabled={isCancelling} onClick={() => cancelAction(r.id, r.scoutName, r.type)}>
                           إلغاء
@@ -292,7 +292,7 @@ export default function DisciplinePage() {
           {!isFetchingLog && !log.length && <p>مفيش إجراءات متسجلة.</p>}
           {!isFetchingLog && log.length > 0 && (
             <div style={{ overflowX: "auto" }}>
-              <table className="simple-table-for-checkboxes">
+              <table className="simple-table-for-checkboxes disc-table">
                 <thead>
                   <tr>
                     <th>التاريخ</th>
@@ -308,14 +308,14 @@ export default function DisciplinePage() {
                 <tbody>
                   {log.map((r) => (
                     <tr key={r.id}>
-                      <td>{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
-                      <td>{r.scoutName}</td>
-                      <td>{r.sector}</td>
-                      <td style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : undefined }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
-                      <td>{r.note || "—"}</td>
-                      <td>{r.captain || "—"}</td>
-                      <td>{r.termName || r.termNumber || "—"}</td>
-                      <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                      <td data-label="التاريخ">{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
+                      <td data-label="الكشاف">{r.scoutName}</td>
+                      <td data-label="القطاع">{r.sector}</td>
+                      <td data-label="الإجراء" style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : undefined }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
+                      <td data-label="السبب">{r.note || "—"}</td>
+                      <td data-label="بواسطة">{r.captain || "—"}</td>
+                      <td data-label="الفترة">{r.termName || r.termNumber || "—"}</td>
+                      <td className="disc-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                         {HAS_LETTER.includes(r.type) && (
                           <Link to={`/discipline/letter/${r.id}`} className="letter-link">الجواب</Link>
                         )}

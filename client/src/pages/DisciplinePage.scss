@@ -27,3 +27,71 @@
     outline: none;
   }
 }
+
+// Discipline tables: readable on desktop, stacked cards on mobile
+.disc-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  .disc-actions {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  // Each row becomes a card; the column headers move inline next to each value
+  .disc-table {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+      width: 100%;
+    }
+
+    tr {
+      border: 1px solid #374151;
+      border-radius: 12px;
+      padding: 0.5rem 0.9rem;
+      margin-bottom: 0.85rem;
+      background: #111827;
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.4rem 0;
+      border: none;
+      border-bottom: 1px solid #1f2937;
+      text-align: start;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      // Column name on the right, value on the left
+      &::before {
+        content: attr(data-label);
+        color: #9ca3af;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+    }
+
+    // The action buttons row: no label, buttons fill the width
+    .disc-actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      padding-top: 0.6rem;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+}
