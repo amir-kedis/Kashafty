@@ -1,0 +1,29 @@
+// A clearly clickable pill for opening/printing a discipline letter
+.letter-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #4b5563;
+  border-radius: 999px;
+  background: #1f2937;
+  color: #93c5fd;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+
+  &::before {
+    content: "📄";
+    font-size: 1rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: #60a5fa;
+    background: #243244;
+    color: #bfdbfe;
+    outline: none;
+  }
+}

@@ -172,13 +172,13 @@ async function getDisciplineLog(req: Request, res: Response) {
   });
 }
 
-// Letters are written for warnings and expulsions
-const LETTER_TYPES: DisciplineType[] = ["warning", "expel"];
+// Actions that have an official form to print
+const LETTER_TYPES: DisciplineType[] = ["termExcuse", "warning", "expel"];
 
 const captainName = (c?: { firstName: string; middleName: string; lastName?: string } | null) =>
   c ? `${c.firstName} ${c.middleName}`.trim() : null;
 
-// @desc   Warning and expulsion letters of a sector (expelled scouts included)
+// @desc   Term excuse, warning and expulsion letters of a sector (expelled scouts included)
 // @route  GET /api/discipline/letters?baseName=&suffixName=
 async function getLetters(req: Request, res: Response) {
   const baseName = String(req.query.baseName ?? "");
@@ -208,15 +208,15 @@ async function getLetters(req: Request, res: Response) {
   });
 }
 
-// @desc   One warning or expulsion letter, ready to print
+// @desc   One letter, ready to print on its form
 // @route  GET /api/discipline/letters/:id
 async function getLetter(req: Request, res: Response) {
   const id = parseInt(req.params.id);
   const r = await prisma.scoutDiscipline.findUnique({
     where: { id },
     include: {
-      Scout: { select: { name: true, gender: true } },
-      Captain: { select: { firstName: true, middleName: true, gender: true } },
+      Scout: { select: { name: true } },
+      Captain: { select: { firstName: true, middleName: true, type: true } },
     },
   });
   if (!r || !LETTER_TYPES.includes(r.type)) throw new AppError(404, "Letter not found", "الجواب غير موجود");
@@ -225,8 +225,12 @@ async function getLetter(req: Request, res: Response) {
   }
   const sector = await prisma.sector.findUnique({
     where: { baseName_suffixName: { baseName: r.sectorBaseName, suffixName: r.sectorSuffixName } },
-    include: { Captain_Sector_unitCaptainIdToCaptain: { select: { firstName: true, middleName: true, gender: true } } },
+    include: { Captain_Sector_unitCaptainIdToCaptain: { select: { firstName: true, middleName: true } } },
   });
+  const term =
+    r.type === "termExcuse" && r.termNumber
+      ? await prisma.term.findUnique({ where: { termNumber: r.termNumber } })
+      : null;
   // Which warning this is for the scout (1st, 2nd, ...)
   const number =
     (await prisma.scoutDiscipline.count({
@@ -242,12 +246,11 @@ async function getLetter(req: Request, res: Response) {
       note: r.note,
       createdAt: r.createdAt,
       scoutName: r.Scout.name.trim(),
-      scoutGender: r.Scout.gender,
       sector: `${r.sectorBaseName} ${r.sectorSuffixName}`.trim(),
-      captain: captainName(r.Captain),
-      captainGender: r.Captain?.gender ?? null,
+      // Unit and general captains can record actions too; they don't sign as the sector's captain
+      sectorCaptain: r.Captain?.type === "regular" ? captainName(r.Captain) : null,
       unitCaptain: captainName(sector?.Captain_Sector_unitCaptainIdToCaptain),
-      unitCaptainGender: sector?.Captain_Sector_unitCaptainIdToCaptain?.gender ?? null,
+      termEnd: term?.endDate ?? null,
     },
   });
 }

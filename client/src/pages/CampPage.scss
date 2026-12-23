@@ -30,3 +30,33 @@
     border-top: 2px solid #650da6;
   }
 }
+
+// Camp cards in the list — clearly a clickable link that opens the camp
+.camp-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #a78bfa !important;
+    background: #1f2937;
+    transform: translateY(-2px);
+    outline: none;
+  }
+
+  &__go {
+    color: #a78bfa;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &:hover &__go {
+    text-decoration: underline;
+  }
+}

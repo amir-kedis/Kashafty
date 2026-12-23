@@ -16,6 +16,8 @@ import {
   useGetSectorDisciplineQuery,
 } from "../redux/slices/disciplineApiSlice";
 
+import "./DisciplinePage.scss";
+
 const SEP = "|||";
 
 const ACTIONS: { type: DisciplineType; label: string; className: string; confirm: string }[] = [
@@ -42,6 +44,9 @@ const TYPE_LABEL: Record<DisciplineType, string> = {
   expel: "رفد",
   unexpel: "إلغاء رفد",
 };
+
+// Actions that have an official form to print
+const HAS_LETTER: DisciplineType[] = ["termExcuse", "warning", "expel"];
 
 const box: React.CSSProperties = {
   border: "1px solid #374151",
@@ -96,7 +101,7 @@ export default function DisciplinePage() {
     }
   };
 
-  // Warning and expulsion letters of the chosen sector
+  // Excuse, warning and expulsion letters of the chosen sector
   const { data: lettersData, isFetching: isFetchingLetters } = useGetLettersQuery(
     { baseName, suffixName },
     { skip: !baseName },
@@ -110,7 +115,7 @@ export default function DisciplinePage() {
       toast.success(`تم تسجيل ${TYPE_LABEL[actionType]}${extra}`);
       setPending(null);
       setNote("");
-      if ((actionType === "warning" || actionType === "expel") && res.body?.id) {
+      if (HAS_LETTER.includes(actionType) && res.body?.id) {
         navigate(`/discipline/letter/${res.body.id}`);
       }
     } catch (err: any) {
@@ -224,7 +229,7 @@ export default function DisciplinePage() {
 
       {baseName && (
         <div style={box}>
-          <h4 style={{ marginBottom: "1rem" }}>جوابات الإنذار والرفد — {`${baseName} ${suffixName}`.trim()}</h4>
+          <h4 style={{ marginBottom: "1rem" }}>جوابات الاعتذار والإنذار والرفد — {`${baseName} ${suffixName}`.trim()}</h4>
           {isFetchingLetters && <p>جاري التحميل...</p>}
           {!isFetchingLetters && !letters.length && <p>مفيش جوابات للقطاع ده.</p>}
           {!isFetchingLetters && letters.length > 0 && (
@@ -245,11 +250,11 @@ export default function DisciplinePage() {
                     <tr key={r.id}>
                       <td>{new Date(r.createdAt).toLocaleDateString("ar-EG")}</td>
                       <td>{r.scoutName}</td>
-                      <td style={{ color: r.type === "expel" ? "#f87171" : "#f59e0b" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
+                      <td style={{ color: r.type === "expel" ? "#f87171" : r.type === "warning" ? "#f59e0b" : "#60a5fa" }}>{TYPE_LABEL[r.type as DisciplineType]}</td>
                       <td>{r.note || "—"}</td>
                       <td>{r.captain || "—"}</td>
                       <td>
-                        <Link to={`/discipline/letter/${r.id}`}>عرض / طباعة</Link>
+                        <Link to={`/discipline/letter/${r.id}`} className="letter-link">عرض / طباعة</Link>
                       </td>
                     </tr>
                   ))}
@@ -306,8 +311,8 @@ export default function DisciplinePage() {
                             إلغاء الاعتذار
                           </Button>
                         )}
-                        {(r.type === "warning" || r.type === "expel") && (
-                          <Link to={`/discipline/letter/${r.id}`}>الجواب</Link>
+                        {HAS_LETTER.includes(r.type) && (
+                          <Link to={`/discipline/letter/${r.id}`} className="letter-link">الجواب</Link>
                         )}
                         {r.type === "expel" && r.scoutExpelled && (
                           <Button

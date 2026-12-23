@@ -1,104 +1,105 @@
-.letter-page {
-  .letter-actions {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 1rem;
-    color: #9ca3af;
-    font-size: 0.9rem;
-  }
+@import url("https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600&display=swap");
+
+.letter-page .letter-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  color: #9ca3af;
+  font-size: 0.9rem;
 }
 
-// A4-like sheet, black on white, same on screen and on paper
+// The A4 sheet. Everything inside scales with its width, so it is the same
+// on a phone, on a computer and on paper.
 .letter {
-  background: #fff;
-  color: #111;
+  container-type: inline-size;
+  width: 100%;
   max-width: 210mm;
-  min-height: 270mm;
   margin: 0 auto 2rem;
-  padding: 16mm 18mm;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  font-size: 15px;
-  line-height: 1.9;
   direction: rtl;
 
-  p {
-    margin: 0;
+  &__sheet {
+    --pt: calc(100cqw / 595.32);
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 595.32 / 841.92;
+    background: #fff;
+    color: #0b2a6f;
+    font-family: "Alexandria", "Noto Kufi Arabic", sans-serif;
+    font-size: calc(var(--pt) * 10.5);
   }
 
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    border-bottom: 2px solid #111;
-    padding-bottom: 0.75rem;
-
-    img {
-      width: 80px;
-      height: 80px;
-      object-fit: contain;
-    }
-
-    h2 {
-      margin: 0;
-      font-size: 1.3rem;
-    }
+  &__form {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  &__meta {
-    margin-inline-start: auto;
-    text-align: left;
-    font-size: 0.9rem;
-  }
+  &__field,
+  &__reason {
+    position: absolute;
 
-  &__title {
-    text-align: center;
-    margin: 2rem 0 1.5rem;
-    font-size: 1.8rem;
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
+    span {
+      background: #fff;
+      outline: none;
 
-  &__body {
-    outline: none;
-
-    p {
-      margin-bottom: 1rem;
-      text-align: justify;
-    }
-
-    &:focus {
-      background: #fffbea;
+      &:focus {
+        background: #fffbea;
+      }
     }
   }
 
-  &__signs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-    margin-top: auto;
-    padding-top: 2.5rem;
-    text-align: center;
+  &__field {
+    line-height: calc(var(--pt) * 14.6);
+    white-space: nowrap;
 
-    .name {
+    span {
+      display: inline-block;
+      min-width: 1em;
+      padding-inline: 0.2em;
+    }
+
+    &--center {
+      text-align: center;
+
+      span {
+        padding-inline: 0;
+      }
+    }
+  }
+
+  &__reason span {
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  &__mark {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &--tick {
+      font-size: calc(var(--pt) * 13);
       font-weight: bold;
-      min-height: 1.9em;
+      line-height: 1;
     }
 
-    .line {
-      margin-top: 1.5rem;
-      font-size: 0.85rem;
-    }
-  }
+    &--circle {
+      border-radius: 50%;
 
-  &__parent {
-    margin-top: 2rem;
-    padding-top: 0.75rem;
-    border-top: 1px dashed #555;
-    font-size: 0.85rem;
+      &[aria-pressed="true"] {
+        border: calc(var(--pt) * 1.2) solid currentColor;
+      }
+    }
+
+    &:hover {
+      background: rgba(11, 42, 111, 0.12);
+    }
   }
 }
 
@@ -115,22 +116,21 @@
 
   .letter,
   .letter * {
-    visibility: visible;
+    visibility: visible !important;
   }
 
   .letter {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     max-width: none;
     width: 210mm;
-    height: 297mm;
-    min-height: 0;
     margin: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
 
-  .letter__body:focus {
-    background: none;
+    &__mark:hover {
+      background: none;
+    }
   }
 }

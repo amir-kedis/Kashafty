@@ -174,7 +174,8 @@ export default function CampsPage() {
           <Link
             key={c.campId}
             to={`/camps/${c.campId}`}
-            style={{ ...campBox, marginBottom: 0, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap", color: "inherit", textDecoration: "none", opacity: c.closed ? 0.6 : 1 }}
+            className="camp-card"
+            style={{ ...campBox, marginBottom: 0, opacity: c.closed ? 0.6 : 1 }}
           >
             <div>
               <strong style={{ fontSize: "1.1rem" }}>{c.name}</strong>
@@ -183,10 +184,11 @@ export default function CampsPage() {
                 {c.startDate ? `${fmtDate(c.startDate)}${c.endDate ? ` — ${fmtDate(c.endDate)}` : ""}` : "من غير تاريخ"}
               </div>
             </div>
-            <div style={{ display: "flex", gap: "1.25rem" }}>
+            <div style={{ display: "flex", gap: "1.25rem", alignItems: "center" }}>
               <span>السعر: <strong>{priceLabel(c)}</strong></span>
               <span>المشتركين: <strong>{c.participants}</strong></span>
               {c.treasury !== undefined && <span>الخزنة: <strong style={{ color: "#22c55e" }}>{money(c.treasury)}</strong></span>}
+              <span className="camp-card__go">عرض ‹</span>
             </div>
           </Link>
         ))}
